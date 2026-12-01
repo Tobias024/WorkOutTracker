@@ -20,6 +20,13 @@ export interface Release {
 /** Más nueva primero. `CHANGELOG[0].version` es la versión actual. */
 export const CHANGELOG: Release[] = [
   {
+    version: "0.5.5",
+    date: "2026-12-01",
+    items: [
+      "Si hacés más reps que el plan llegando al fallo, la app ya no te dice “subí el peso”: el peso estaba bien, y te sugiere en cuántas reps cortar. “Subí el peso” queda para cuando te sobraban reps.",
+    ],
+  },
+  {
     version: "0.5.4",
     date: "2026-11-26",
     items: [

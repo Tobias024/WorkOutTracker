@@ -202,6 +202,10 @@ export function SetRow({
     distance_m: ghost?.distance_m ?? planned?.distance_m ?? null,
   };
 
+  // El peso estaba bien y lo que hay que corregir son las reps (llegar o cortar).
+  const repsAdvice =
+    advice?.action === "seguir" || advice?.action === "cortar";
+
   // Matices del mensaje: por qué se sugiere bajar (la serie dejó de contar) y
   // si la sugerencia salió del RIR y no de las reps.
   const minReps = goalParams(profile).hardSetMinReps;
@@ -293,7 +297,15 @@ export function SetRow({
             llegá a las reps
           </>
         )}
-        {advice.action !== "seguir" && adviceSuffix && ` · ${adviceSuffix}`}
+        {advice.action === "cortar" && (
+          <>
+            <ArrowRight className="size-3.5 shrink-0" /> el peso está bien:
+            {advice.stopAt != null
+              ? ` cortá en ${advice.stopAt} reps`
+              : " cortá antes"}
+          </>
+        )}
+        {!repsAdvice && adviceSuffix && ` · ${adviceSuffix}`}
       </span>
     ) : null;
 
@@ -343,13 +355,9 @@ export function SetRow({
             inputMode="decimal"
             enterKeyHint="next"
             // El color va en la caja del PESO aunque lo dispare el RIR o las
-            // reps: la corrección que se sugiere es sobre la carga. La excepción
-            // es "seguir", donde el mensaje dice que el peso está bien.
-            ring={
-              advice && advice.action !== "seguir"
-                ? RING[advice.level]
-                : undefined
-            }
+            // reps: la corrección que se sugiere es sobre la carga. Las
+            // excepciones son "seguir" y "cortar", donde el peso estaba bien.
+            ring={advice && !repsAdvice ? RING[advice.level] : undefined}
             onCommit={(v) => updateDrop(0, { weight: v })}
           />
         )}
@@ -361,13 +369,7 @@ export function SetRow({
             inputMode="numeric"
             enterKeyHint="done"
             // Sólo cuando lo que falta son las reps y no la carga.
-            ring={
-              needsReps
-                ? RING.far
-                : advice?.action === "seguir"
-                  ? RING.off
-                  : undefined
-            }
+            ring={needsReps ? RING.far : repsAdvice ? RING.off : undefined}
             inputRef={repsInput}
             onCommit={(v) => updateDrop(0, { reps: v })}
           />

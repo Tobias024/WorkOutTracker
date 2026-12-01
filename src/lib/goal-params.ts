@@ -165,7 +165,7 @@ export function planOutOfRange(
   return p.repRangeMax != null && planned > p.repRangeMax;
 }
 
-export type LoadAction = "ok" | "subir" | "bajar" | "seguir";
+export type LoadAction = "ok" | "subir" | "bajar" | "seguir" | "cortar";
 /** Magnitud → color con la paleta de MEV: ok success · off warning · far danger. */
 export type LoadLevel = "ok" | "off" | "far";
 /** Dónde cayó un valor respecto de su rango objetivo. */
@@ -183,6 +183,8 @@ export interface LoadAdvice {
   belowFloor: boolean;
   /** El plan de la serie cae fuera del rango del objetivo: se ignoró y el ⓘ lo avisa. */
   planOutOfRange: boolean;
+  /** Techo de reps del objetivo de la serie: dónde cortar cuando la acción es `cortar`. */
+  stopAt: number | null;
 }
 
 /**
@@ -193,7 +195,9 @@ export interface LoadAdvice {
  *     reps \ rir    bajo      en        alto      (sin RIR)
  *     bajo          bajar     bajar     SEGUIR    bajar
  *     en            bajar     ok        subir     ok
- *     alto          subir     subir     subir     subir
+ *     alto          CORTAR*   CORTAR*   subir     subir
+ *
+ *     * `subir` si el RIR proyectado al techo queda alto (ver abajo).
  *
  * **Objetivo de reps.** Piso = `hardSetMinReps`, techo = `repRangeMax`. Si la
  * serie tiene un plan DENTRO de ese rango, el objetivo es `plan ± repTolerance`
@@ -218,15 +222,22 @@ export interface LoadAdvice {
  *   experiencia, 4-5 sin — así que un RIR alto reportado es real como mínimo:
  *   la carga permitía las reps, el usuario paró antes. De ahí `seguir`, que
  *   dice "el peso está bien: llegá a las reps".
- * - Reps alto + RIR bajo. Reps sobre el rango = carga liviana para el objetivo
- *   (Schoenfeld 2021, ref "4"); subirla baja las reps al rango y sube el RIR al
- *   mismo esfuerzo. Las dos señales apuntan igual: `subir`.
+ * - Reps alto con RIR cargado. Pasarse de reps NO alcanza para decir que la
+ *   carga fue liviana: si la serie se llevó cerca del fallo, el problema fue no
+ *   cortar. Se proyecta el RIR que habría quedado cortando en el techo
+ *   (RIR + reps de más): si cae en zona o más cerca del fallo, el peso estaba
+ *   bien y la acción es `cortar` ("cortá en N"); subirlo haría las reps del plan
+ *   al fallo. Si aun cortando en el techo quedaba lejos del fallo, la carga sí
+ *   es liviana para el objetivo (Schoenfeld 2021, ref "4"): `subir`. Ej.
+ *   hipertrofia, techo 10: 12 reps @ RIR 0 → RIR 2 en 10 → cortar; 12 reps @
+ *   RIR 3 → RIR 5 en 10 → subir. Sin RIR no hay con qué proyectar: `subir`.
  *
  * **Magnitud.** `far` si las reps quedaron fuera del rango absoluto del objetivo
  * o a más de 2× la tolerancia del plan; si no, `off`. Cuando la sugerencia la
  * dispara sólo el RIR (fila "en"), la magnitud es `off` como máximo: el RIR es
  * la señal más ruidosa de las dos (Halperin 2022: la precisión sólo se sostiene
- * en series de menos de ~12 reps). `seguir` es siempre `off`.
+ * en series de menos de ~12 reps). `seguir` y `cortar` son siempre `off`: el
+ * peso estaba bien.
  *
  * **Bajadas.** El piso no aplica — el tope es la primera parte de una serie más
  * larga, sus reps sueltas no dicen si la carga estuvo bien. Plan y techo sí.
@@ -275,14 +286,18 @@ export function loadAdvice(input: {
 
   let action: LoadAction;
   if (repsBand === "bajo") action = rirBand === "alto" ? "seguir" : "bajar";
-  else if (repsBand === "alto") action = "subir";
+  else if (repsBand === "alto")
+    action =
+      rir != null && rirZone(rir + (reps - hi), profile) !== "muted"
+        ? "cortar"
+        : "subir";
   else action = rirBand === "bajo" ? "bajar" : rirBand === "alto" ? "subir" : "ok";
 
   const byRir = repsBand === "en" && action !== "ok";
   const level: LoadLevel =
     action === "ok"
       ? "ok"
-      : action === "seguir" || byRir
+      : action === "seguir" || action === "cortar" || byRir
         ? "off"
         : repsFar
           ? "far"
@@ -296,6 +311,7 @@ export function loadAdvice(input: {
     byRir,
     belowFloor,
     planOutOfRange: outOfRange,
+    stopAt: Number.isFinite(hi) ? hi : null,
   };
 }
 
