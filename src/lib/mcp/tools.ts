@@ -81,7 +81,8 @@ export function buildMcpServer(accessToken: string): McpServer {
     {
       title: "Ver progreso",
       description:
-        "Progreso real del usuario por ejercicio: mejor 1RM estimado, último " +
+        "Progreso real del usuario por ejercicio (exercise_id, slug y name, " +
+        "así no hace falta cruzar con el catálogo): mejor 1RM estimado, último " +
         "peso/reps usados, fecha de la última vez y cuántas veces lo hizo. " +
         "Útil para proponer cargas realistas al crear una rutina.",
     },

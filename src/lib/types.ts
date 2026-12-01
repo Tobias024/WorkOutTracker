@@ -308,6 +308,8 @@ export type SessionPr = {
 
 export type McpProgressRow = {
   exercise_id: string;
+  slug: string | null;
+  name: string | null;
   best_e1rm: number;
   last_weight: number | null;
   last_reps: number | null;
