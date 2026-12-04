@@ -83,7 +83,10 @@ export function buildMcpServer(accessToken: string): McpServer {
       description:
         "Progreso real del usuario por ejercicio (exercise_id, slug y name, " +
         "así no hace falta cruzar con el catálogo): mejor 1RM estimado, último " +
-        "peso/reps usados, fecha de la última vez y cuántas veces lo hizo. " +
+        "peso/reps usados y fecha de la última vez. `times` = total de series " +
+        "COMPLETADAS en todo el historial, calentamientos incluidos; una serie " +
+        "con bajadas cuenta 1 (sus elementos de drops no suman). No es cantidad " +
+        "de sesiones ni de series efectivas. " +
         "Útil para proponer cargas realistas al crear una rutina.",
     },
     async () => {
