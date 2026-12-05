@@ -563,7 +563,8 @@ export type Database = {
       /** Último uso (started_at ?? created_at) por ejercicio, sesiones propias incl. activas (0046). */
       exercise_last_used: {
         Args: Record<string, never>;
-        Returns: { exercise_id: string; last_at: string }[];
+        /** `uses` = sesiones en que se hizo (0055); ausente si la migración no corrió. */
+        Returns: { exercise_id: string; last_at: string; uses?: number }[];
       };
       /** Sesión más reciente (por created_at) de cada rutina propia (0046). */
       last_session_by_routine: {

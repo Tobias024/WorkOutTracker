@@ -403,7 +403,7 @@ function FriendProfile() {
                     <span className="truncate mr-2">
                       {exMap.get(pr.exercise_id)?.name ?? "—"}
                     </span>
-                    <span className="text-accent font-medium shrink-0">
+                    <span className="text-accent-fg font-medium shrink-0">
                       {formatWeight(pr.orm)}
                     </span>
                   </li>

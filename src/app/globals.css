@@ -13,6 +13,7 @@
   --color-success: #34d399; /* verde */
   --color-success-fg: #34d399; /* texto chico sobre fondos tintados */
   --color-accent: #e8c468;
+  --color-accent-fg: #e8c468; /* texto/íconos de acento (en floral el accent no llega) */
   --color-danger: #f87171;
   --color-warning: #e0913a;
   --color-warning-fg: #e0913a;
@@ -48,7 +49,8 @@
   --color-primary-fg: #fff7fb; /* texto sobre primary */
   --color-success: #2a7048; /* verde bosque cálido (AA) */
   --color-success-fg: #256340;
-  --color-accent: #d98c6a; /* durazno/terracota (decorativo) */
+  --color-accent: #d98c6a; /* durazno/terracota (decorativo: fondos y bordes) */
+  --color-accent-fg: #9a4a26; /* texto sobre/como acento: 5.8:1 vs tarjeta (el accent da 2.5) */
   --color-danger: #9f2735; /* rojo rosado (AA) */
   --color-warning: #8c5415; /* ámbar tostado (AA) */
   --color-warning-fg: #734410;
@@ -61,9 +63,18 @@
   --color-success: #38bdf8;
   --color-success-fg: #38bdf8;
 }
+/* Floral daltónico. Valores elegidos simulando protanopía, deuteranopía y
+   tritanopía (Machado 2009) contra la tarjeta crema:
+   - success azul: el turquesa anterior se confundía con el malva apagado
+     (`muted`, RIR lejos del fallo) en protanopía.
+   - warning mostaza: el ámbar tostado y el rojo de `danger` quedaban casi
+     iguales en deuteranopía (barras de series por músculo).
+   Todos ≥3:1 como marca; los -fg ≥4.5:1 como texto, también sobre su tinte. */
 :root[data-theme="girly"][data-cb="1"] {
-  --color-success: #0d6a7b;
-  --color-success-fg: #0a5a69;
+  --color-success: #0b5fa5;
+  --color-success-fg: #0a528f;
+  --color-warning: #a06a00;
+  --color-warning-fg: #7a5100;
 }
 
 * {

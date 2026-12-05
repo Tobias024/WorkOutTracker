@@ -85,6 +85,7 @@ export function SetRow({
   profile,
   kind = "reps_weight",
   isNext = false,
+  rirOpen = false,
   onChange,
   onDelete,
 }: {
@@ -105,6 +106,11 @@ export function SetRow({
   kind?: MetricKind;
   /** Es la próxima serie pendiente del ejercicio: se resalta y muestra el RIR. */
   isNext?: boolean;
+  /**
+   * Primera serie EFECTIVA pendiente: muestra el RIR aunque la próxima sea un
+   * calentamiento (si no, recién aparecía al tildarla).
+   */
+  rirOpen?: boolean;
   /**
    * Recibe el patch y la serie MÁS RECIENTE conocida por esta fila (ver
    * `latest` abajo), no la de las props. Devuelve el patch que efectivamente
@@ -174,9 +180,16 @@ export function SetRow({
     ? formatPace(set.duration_seconds, set.distance_m)
     : null;
 
-  // RIR y plan solo en la serie en curso y en las completadas: en las futuras
+  // RIR y plan en la serie en curso, en las completadas y en cualquiera con algo
+  // cargado (series hechas fuera de orden). En las futuras vacías no: ahí
   // multiplicaban por 3 el alto de la lista sin aportar nada todavía.
-  const showRir = !set.is_warmup && (isNext || set.completed);
+  const hasData =
+    drops[0].reps != null ||
+    drops[0].weight != null ||
+    set.duration_seconds != null ||
+    set.distance_m != null;
+  const showRir =
+    !set.is_warmup && (isNext || rirOpen || set.completed || hasData);
 
   // Sugerencia de carga: cruza reps y RIR contra los rangos del objetivo. Sólo
   // se evalúa con reps ya cargadas (o la serie tildada): si no, cada fila vacía
@@ -309,18 +322,21 @@ export function SetRow({
       </span>
     ) : null;
 
-  const hasPlanLine =
-    showRir &&
-    (plannedLabel || showsReps) &&
-    (plannedLabel || (advice && advice.action !== "ok"));
+  // La línea del ⓘ: con plan o consejo que mostrar, y siempre que se pueda
+  // agregar una bajada (el "+" vive acá, a mano, sin pasar por el menú ⋮).
+  const hasInfo =
+    !!plannedLabel || (showsReps && !!advice && advice.action !== "ok");
+  const hasPlanLine = showRir && (hasInfo || showsDrops);
 
   const numLabel = (what: string) => `${what}, serie ${n}`;
 
   return (
     <div
       data-setrow
+      data-set-id={set.id}
       className={clsx(
-        "rounded-md px-2 py-1.5 transition",
+        // scroll-mt: el header sticky de la sesión no tapa la fila al llevarla arriba.
+        "scroll-mt-36 rounded-md px-2 py-1.5 transition",
         set.completed ? "bg-success/10" : "bg-surface-2",
         set.is_warmup && "opacity-60",
         isNext && !set.completed && "ring-1 ring-primary/50",
@@ -490,20 +506,22 @@ export function SetRow({
       {hasPlanLine && (
         <div className="mt-1 text-xs tabular-nums">
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setShowPlan((v) => !v)}
-              aria-expanded={showPlan}
-              aria-label={showPlan ? "Ocultar el plan" : "Ver el plan"}
-              className={clsx(
-                "relative size-7 grid place-items-center rounded-full shrink-0 ring-1 transition after:absolute after:-inset-2 after:content-['']",
-                showPlan
-                  ? "bg-accent/15 text-accent ring-accent/40"
-                  : "text-muted ring-border hover:text-fg",
-              )}
-            >
-              <Info className="size-3.5" />
-            </button>
+            {(plannedLabel || showsReps) && (
+              <button
+                type="button"
+                onClick={() => setShowPlan((v) => !v)}
+                aria-expanded={showPlan}
+                aria-label={showPlan ? "Ocultar el plan" : "Ver el plan"}
+                className={clsx(
+                  "relative size-7 grid place-items-center rounded-full shrink-0 ring-1 transition after:absolute after:-inset-2 after:content-['']",
+                  showPlan
+                    ? "bg-accent/15 text-accent-fg ring-accent/40"
+                    : "text-muted ring-border hover:text-fg",
+                )}
+              >
+                <Info className="size-3.5" />
+              </button>
+            )}
             {!showPlan && adviceNode}
             {showPlan && (
               <span className="text-muted">
@@ -511,6 +529,16 @@ export function SetRow({
                 {showsReps &&
                   `reps ${repRangeLabel(profile)} · RIR ${rirProductiveLabel(profile)}`}
               </span>
+            )}
+            {showsDrops && (
+              <button
+                type="button"
+                onClick={addDrop}
+                aria-label={`Agregar bajada, serie ${n}`}
+                className="relative ml-auto flex h-7 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-semibold text-muted ring-1 ring-border transition hover:text-fg after:absolute after:-inset-2 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <Plus className="size-3.5" /> bajada
+              </button>
             )}
           </div>
 

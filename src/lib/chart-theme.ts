@@ -42,13 +42,15 @@ export const CLASSIC_CAT = [
   "#e07a8c",
   "#9c9a92",
 ];
+// Oliva en vez del ocre #a8681f: con visión normal el ocre y el terracota
+// #c4693f se parecían (ΔE 16.6); con oliva el par más parecido sube a 34.
 export const GIRLY_CAT = [
   "#86395a",
   "#c4693f",
   "#2a7048",
   "#3d7fa8",
   "#8a6bb0",
-  "#a8681f",
+  "#7a6a12",
   "#8c7a78",
 ];
 /** Okabe-Ito-like, sin verde (modo daltónico). Todas ≥3:1 vs su surface. */
@@ -61,13 +63,19 @@ export const CLASSIC_CAT_CB = [
   "#f0e442",
   "#9c9a92",
 ];
+/**
+ * Floral daltónico. Elegida simulando protan/deutan/tritan: la anterior tenía
+ * pares que en daltonismo eran casi el mismo color (azul~violeta ΔE 4.5,
+ * vermellón~mostaza ΔE 6). Ésta separa por luminosidad además de tono (gris
+ * oscuro y marrón): el par más parecido en cualquier simulación queda en 12.8.
+ */
 export const GIRLY_CAT_CB = [
   "#86395a",
   "#0072b2",
   "#c24f00",
-  "#7a5ca8",
-  "#8c6d00",
-  "#b3367a",
+  "#3a3a3a",
+  "#d17a00",
+  "#5c3a1e",
   "#8c7a78",
 ];
 
@@ -119,8 +127,10 @@ export function useChartColors(): ChartColors {
   return {
     ...base,
     categorical: isGirly ? GIRLY_CAT_CB : CLASSIC_CAT_CB,
+    // Floral: marrón en vez del rosa #b3367a, que con el malva de la serie 1
+    // se confundía incluso con visión normal (ΔE 10.6 en deuteranopía).
     series: isGirly
-      ? ["#86395a", "#c24f00", "#0072b2", "#b3367a"]
+      ? ["#86395a", "#c24f00", "#0072b2", "#5c3a1e"]
       : ["#cda548", "#56b4e9", "#cc79a7", "#d55e00"],
   };
 }

@@ -12,9 +12,13 @@ import {
 export function RestBanner({
   hint,
   onStart,
+  layout,
+  onToggleLayout,
 }: {
   hint: string | null;
   onStart: () => void;
+  layout?: "panel" | "compact";
+  onToggleLayout?: () => void;
 }) {
   const elapsed = useRestSeconds();
   const startedAt = useRestStore((s) => s.startedAt);
@@ -27,6 +31,8 @@ export function RestBanner({
       hint={hint}
       onAdd={(sec) => useRestStore.getState().addTarget(sec)}
       onStart={onStart}
+      layout={layout}
+      onToggleLayout={onToggleLayout}
     />
   );
 }

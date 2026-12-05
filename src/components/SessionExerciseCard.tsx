@@ -91,6 +91,9 @@ export function SessionExerciseCard({
   const [menu, setMenu] = useState(false);
   const [replace, setReplace] = useState(false);
   const [detail, setDetail] = useState(false);
+  // Serie que cerró el ejercicio sin RIR: el salto al siguiente espera a que
+  // se cargue (ver handleSetChange).
+  const pendingAdvance = useRef<string | null>(null);
   // Plegada por defecto: sólo se ve el nombre + resumen; tap en el header despliega.
   // Si la página no controla el estado, cae a uno interno.
   const [innerExpanded, setInnerExpanded] = useState(false);
@@ -99,6 +102,10 @@ export function SessionExerciseCard({
     if (onExpandedChange) onExpandedChange(v);
     else setInnerExpanded(v);
   };
+  // Plegada (a mano o porque la página avanzó): ya no hay salto pendiente.
+  useEffect(() => {
+    if (!expanded) pendingAdvance.current = null;
+  }, [expanded]);
 
   // Al pasar la app a segundo plano, un input enfocado todavía no commiteó (el
   // commit es en blur): se lo blurea para que el valor tipeado no se pierda.
@@ -132,6 +139,11 @@ export function SessionExerciseCard({
   const finished = workSets.length > 0 && workDone === workSets.length;
   // Próxima pendiente: la primera sin tildar, en orden de serie.
   const nextSetId = visibleSets.find((s) => !s.completed)?.id;
+  // La primera serie EFECTIVA pendiente: si la próxima es un calentamiento
+  // (sin RIR), ésta igual tiene que mostrar el RIR para cargarlo.
+  const nextWorkSetId = visibleSets.find(
+    (s) => !s.completed && !s.is_warmup,
+  )?.id;
   const kind: MetricKind = exercise?.metric_kind ?? "reps_weight";
   const volume = countsForStrengthVolume(kind) ? totalVolume(completedSets) : 0;
   // Un ejercicio por tiempo o distancia no tiene tonelaje: el resumen util es
@@ -283,6 +295,15 @@ export function SessionExerciseCard({
     const next = adopt(set, patch);
     if (next.completed && missingReps(set, next)) return false;
     onUpdateSet(set.id, next);
+    if (pendingAdvance.current === set.id) {
+      if (patch.completed === false) pendingAdvance.current = null;
+      else if (patch.rpe != null) {
+        // Cargó el RIR de la serie que cerró el ejercicio: ahora sí, al
+        // siguiente (con un respiro para que se vea el RIR elegido).
+        pendingAdvance.current = null;
+        setTimeout(() => onExerciseCompleted?.(), 350);
+      }
+    }
     if (!patch.completed) return next;
     // Tildó una serie: arranca el cronómetro de descanso (solo el tick real).
     // Las series de calentamiento no disparan el descanso.
@@ -330,7 +351,13 @@ export function SessionExerciseCard({
       const allDone = workSets.every(
         (s) => s.id === set.id || s.completed || autoIds.has(s.id),
       );
-      if (allDone) onExerciseCompleted?.();
+      // Sin RIR todavía, no se salta: plegar la card en el mismo tap no dejaba
+      // cargarlo. Avanza al elegir el RIR, o al arrancar la serie siguiente
+      // desde el descanso (lo resuelve la página).
+      if (allDone) {
+        if (set.rpe == null && next.rpe == null) pendingAdvance.current = set.id;
+        else onExerciseCompleted?.();
+      }
     }
     return next;
   }
@@ -448,7 +475,7 @@ export function SessionExerciseCard({
             </p>
             <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
               {improved && (
-                <Badge className="gap-1 bg-accent/15 text-accent ring-accent/30">
+                <Badge className="gap-1 bg-accent/15 text-accent-fg ring-accent/30">
                   <ArrowUp className="size-3" /> mejoraste
                 </Badge>
               )}
@@ -456,7 +483,7 @@ export function SessionExerciseCard({
                 <Badge>{muscleEs(primaryMuscle(exercise))}</Badge>
               )}
               {we.replaced_from_exercise_id && originalExercise && (
-                <Badge className="bg-accent/15 text-accent ring-accent/30">
+                <Badge className="bg-accent/15 text-accent-fg ring-accent/30">
                   Reemplaza a {originalExercise.name}
                 </Badge>
               )}
@@ -478,7 +505,7 @@ export function SessionExerciseCard({
                 </Badge>
               )}
               {!expanded && hasNote && (
-                <StickyNote className="size-3.5 text-accent shrink-0" />
+                <StickyNote className="size-3.5 text-accent-fg shrink-0" />
               )}
             </div>
           </div>
@@ -562,6 +589,7 @@ export function SessionExerciseCard({
                 set={set}
                 kind={kind}
                 isNext={set.id === nextSetId}
+                rirOpen={set.id === nextWorkSetId}
                 ghost={ghostFor(set.set_number)}
                 planned={plannedFor(set)}
                 profile={profile}
@@ -584,17 +612,21 @@ export function SessionExerciseCard({
         </>
       )}
 
-      <ReplaceExerciseModal
-        open={replace}
-        onClose={() => setReplace(false)}
-        currentName={exercise?.name ?? ""}
-        currentMuscle={exercise ? primaryMuscle(exercise) ?? undefined : undefined}
-        canSaveForFuture={!!we.routine_exercise_id}
-        onReplace={(ex, save) => {
-          onReplace(ex, save);
-          toast(`Cambiado por ${ex.name}`);
-        }}
-      />
+      {replace && (
+        <ReplaceExerciseModal
+          onClose={() => setReplace(false)}
+          currentId={we.exercise_id}
+          currentName={exercise?.name ?? ""}
+          currentMuscle={
+            exercise ? primaryMuscle(exercise) ?? undefined : undefined
+          }
+          canSaveForFuture={!!we.routine_exercise_id}
+          onReplace={(ex, save) => {
+            onReplace(ex, save);
+            toast(`Cambiado por ${ex.name}`);
+          }}
+        />
+      )}
       <ExerciseDetailModal
         exercise={detail ? exercise ?? null : null}
         onClose={() => setDetail(false)}

@@ -498,6 +498,7 @@ export function Modal({
   dismissible = true,
   hideClose,
   footer,
+  full,
 }: {
   open: boolean;
   onClose: () => void;
@@ -505,6 +506,11 @@ export function Modal({
   children: React.ReactNode;
   /** Centrado (diálogo) en vez de hoja pegada abajo. Para tooltips de info. */
   center?: boolean;
+  /**
+   * Ocupa toda la zona visible (en el teléfono). Para listas con buscador: con
+   * el teclado abierto, el 85% de la hoja normal dejaba la lista sin lugar.
+   */
+  full?: boolean;
   /** false: ni el fondo ni Escape cierran (ej. mientras se guarda). */
   dismissible?: boolean;
   /** Oculta la X de cierre. */
@@ -610,13 +616,18 @@ export function Modal({
         className={clsx(
           // 85% de la capa (que ya es la zona visible), no 85dvh: dvh ignora
           // el teclado. El 15% libre es el área para cerrar tocando afuera.
-          "card max-h-[85%] flex flex-col outline-none",
+          "card flex flex-col outline-none",
+          full
+            ? "h-full pt-[env(safe-area-inset-top)] sm:h-auto sm:max-h-[85%] sm:pt-0"
+            : "max-h-[85%]",
           center
             ? "w-full max-w-md rounded-lg"
-            : "w-full sm:max-w-lg rounded-b-none sm:rounded-lg",
+            : full
+              ? "w-full sm:max-w-lg rounded-none sm:rounded-lg"
+              : "w-full sm:max-w-lg rounded-b-none sm:rounded-lg",
         )}
       >
-        {!center && (
+        {!center && !full && (
           <div
             aria-hidden
             className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border sm:hidden"
@@ -641,7 +652,9 @@ export function Modal({
             )}
           </div>
         )}
-        <div className="overflow-y-auto p-4">{children}</div>
+        <div className={clsx("overflow-y-auto p-4", full && "flex-1")}>
+          {children}
+        </div>
         {footer && (
           <div className="shrink-0 border-t border-border p-4">{footer}</div>
         )}

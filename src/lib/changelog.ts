@@ -20,6 +20,18 @@ export interface Release {
 /** Más nueva primero. `CHANGELOG[0].version` es la versión actual. */
 export const CHANGELOG: Release[] = [
   {
+    version: "0.6.0",
+    date: "2026-12-05",
+    notable: true,
+    items: [
+      "El descanso ahora ocupa media pantalla, al frente de todo, para que no te olvides de tocar “Arrancar serie”. Si necesitás editar algo de abajo, lo minimizás con la flechita.",
+      "Cada serie tiene su botón “+ bajada”, sin pasar por el menú ⋮.",
+      "El RIR se puede cargar siempre: aparece en la serie que estás por hacer aunque antes tengas un calentamiento, y al tildar la última serie del ejercicio ya no salta al siguiente hasta que cargues el RIR (o arranques la serie siguiente).",
+      "Cambiar un ejercicio en medio del entreno usa toda la pantalla, así el teclado no tapa la lista, y arranca filtrado por el mismo músculo con los que más hacés primero.",
+      "Los modos floral y floral daltónico tienen colores más fáciles de distinguir en las métricas y gráficos, y el dorado de “mejoraste” se lee mejor.",
+    ],
+  },
+  {
     version: "0.5.5",
     date: "2026-12-01",
     items: [

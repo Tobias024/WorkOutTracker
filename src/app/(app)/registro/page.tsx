@@ -1448,7 +1448,7 @@ function RegistroContent() {
                             {formatDateTime(pr.date)}
                           </span>
                         </span>
-                        <span className="text-accent font-medium shrink-0">
+                        <span className="text-accent-fg font-medium shrink-0">
                           {fmtNum(pr.orm)} kg
                         </span>
                       </li>

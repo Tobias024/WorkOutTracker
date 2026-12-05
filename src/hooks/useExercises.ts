@@ -161,6 +161,31 @@ export function useExerciseInstructions(exerciseId?: string) {
   });
 }
 
+export interface ExerciseUsage {
+  /** Epoch ms de la última sesión en que se hizo. */
+  lastAt: number;
+  /** En cuántas sesiones se hizo (0 si la base todavía no lo devuelve). */
+  uses: number;
+}
+
+/** Uso propio por ejercicio (última vez y cantidad de sesiones), sin bajar el historial. */
+export function useExerciseUsage() {
+  return useQuery({
+    queryKey: ["history", "exercise-last-used"],
+    staleTime: 5 * 60_000,
+    queryFn: async (): Promise<Map<string, ExerciseUsage>> => {
+      const { data, error } = await createClient().rpc("exercise_last_used");
+      if (error) throw error;
+      return new Map(
+        (data ?? []).map((r) => [
+          r.exercise_id,
+          { lastAt: new Date(r.last_at).getTime(), uses: r.uses ?? 0 },
+        ]),
+      );
+    },
+  });
+}
+
 export function useExerciseMap() {
   const { data } = useExercises();
   return useMemo(() => {

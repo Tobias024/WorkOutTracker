@@ -242,6 +242,8 @@ function SessionView({
   const restSetId = useRestStore((s) => s.setId);
   const restSessionId = useRestStore((s) => s.sessionId);
   const restHydrated = useRestHydrated();
+  // Descanso (por su startedAt) que el usuario minimizó a la franja del header.
+  const [restMinimizedFor, setRestMinimizedFor] = useState<number | null>(null);
   /** Hay un descanso corriendo y es de ESTA sesión. */
   const restOfThisSession =
     restStartedAt != null && restSetId != null && restSessionId === sessionId;
@@ -439,6 +441,14 @@ function SessionView({
   ) {
     if (info.isWarmup) return;
     useRestStore.getState().start(sessionId, setId, restTargetSeconds(info.mechanic, profile));
+    // El panel de descanso tapa la mitad de abajo: la serie recién tildada sube
+    // a la de arriba, así su RIR (y la siguiente) quedan a mano.
+    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setTimeout(() => {
+      document
+        .querySelector(`[data-set-id="${setId}"]`)
+        ?.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
+    }, 60);
   }
 
   /** Botón del banner: es la señal explícita de que arrancó la serie siguiente. */
@@ -447,6 +457,15 @@ function SessionView({
     if (!restOfThisSession || setId == null || startedAt == null) return;
     saveRest(setId, Math.round((Date.now() - startedAt) / 1000));
     useRestStore.getState().clear();
+    // Si la serie del descanso cerró su ejercicio y la card sigue abierta (el
+    // salto esperaba el RIR), arrancar la serie siguiente es la señal de pasar
+    // al próximo ejercicio.
+    const i = exercises.findIndex((e) => e.sets.some((s) => s.id === setId));
+    const done =
+      i !== -1 &&
+      exercises[i].sets.every((s) => s.is_warmup || s.completed) &&
+      openIds.has(exercises[i].id);
+    if (done) onExerciseCompleted(i);
   }
 
   /** Mecánica del ejercicio de la serie en descanso, para el subtítulo. */
@@ -535,9 +554,15 @@ function SessionView({
 
   const subtitleSuffix = ` · ${progress.done}/${progress.total} series`;
   const showRest = restHydrated && restOfThisSession && !ended;
+  // El minimizado es por descanso: el próximo vuelve a salir grande.
+  const restPanel = showRest && restMinimizedFor !== restStartedAt;
+  const toggleRestLayout = () =>
+    setRestMinimizedFor(restPanel ? restStartedAt : null);
 
   return (
-    <div className={ended ? "pb-24" : "pb-8"}>
+    // Con el panel de descanso abierto, aire abajo para poder scrollear lo
+    // último de la lista por encima de él.
+    <div className={ended ? "pb-24" : restPanel ? "pb-[55dvh]" : "pb-8"}>
       {/* Header sticky: nombre, progreso y Terminar; el descanso va pegado abajo. */}
       <div className="sticky top-0 z-20 -mx-4 -mt-5 px-4 pt-5 pb-2 bg-bg/85 backdrop-blur border-b border-border">
         <div className="flex items-center gap-2">
@@ -594,12 +619,31 @@ function SessionView({
         {!ended && online && pendingMutations > 0 && (
           <p className="mt-1 px-1 text-xs text-muted">Guardando…</p>
         )}
-        {showRest && (
+        {showRest && !restPanel && (
           <div className="mt-2">
-            <RestBanner hint={restHint} onStart={stopRest} />
+            <RestBanner
+              hint={restHint}
+              onStart={stopRest}
+              layout="compact"
+              onToggleLayout={toggleRestLayout}
+            />
           </div>
         )}
       </div>
+
+      {/* Fuera del header: su backdrop-blur haría de containing block del fixed. */}
+      {restPanel && (
+        <div className="fixed inset-x-0 bottom-0 z-30 h-[50dvh]">
+          <div className="mx-auto h-full max-w-2xl">
+            <RestBanner
+              hint={restHint}
+              onStart={stopRest}
+              layout="panel"
+              onToggleLayout={toggleRestLayout}
+            />
+          </div>
+        </div>
+      )}
 
       {/* Horarios: solo con la sesión terminada. En curso, el inicio se edita
           desde el menú ⋯ y el fin lo fija finish(). */}

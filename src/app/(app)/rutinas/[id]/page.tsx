@@ -549,17 +549,21 @@ function RoutineExerciseRow({
         exercise={detail ? exercise ?? null : null}
         onClose={() => setDetail(false)}
       />
-      <ReplaceExerciseModal
-        open={replace}
-        onClose={() => setReplace(false)}
-        currentName={exercise?.name ?? ""}
-        currentMuscle={exercise ? primaryMuscle(exercise) ?? undefined : undefined}
-        canSaveForFuture={false}
-        onReplace={(newEx) => {
-          onReplace(newEx);
-          setReplace(false);
-        }}
-      />
+      {replace && (
+        <ReplaceExerciseModal
+          onClose={() => setReplace(false)}
+          currentId={rex.exercise_id}
+          currentName={exercise?.name ?? ""}
+          currentMuscle={
+            exercise ? primaryMuscle(exercise) ?? undefined : undefined
+          }
+          canSaveForFuture={false}
+          onReplace={(newEx) => {
+            onReplace(newEx);
+            setReplace(false);
+          }}
+        />
+      )}
     </li>
   );
 }
