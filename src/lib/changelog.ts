@@ -20,6 +20,13 @@ export interface Release {
 /** Más nueva primero. `CHANGELOG[0].version` es la versión actual. */
 export const CHANGELOG: Release[] = [
   {
+    version: "0.6.1",
+    date: "2026-12-07",
+    items: [
+      "Los avisos de ranking ya no llegan el lunes con todos en 0: cuentan la misma semana que ves en el ranking (de lunes a domingo), un empate no cuenta como pasar a nadie, y solo te avisan si tenés series esa semana.",
+    ],
+  },
+  {
     version: "0.6.0",
     date: "2026-12-05",
     notable: true,
