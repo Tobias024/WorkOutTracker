@@ -20,6 +20,13 @@ export interface Release {
 /** Más nueva primero. `CHANGELOG[0].version` es la versión actual. */
 export const CHANGELOG: Release[] = [
   {
+    version: "0.7.1",
+    date: "2026-12-15",
+    items: [
+      "Sumamos running a las actividades, y los deportes aparecen ordenados por los más elegidos.",
+    ],
+  },
+  {
     version: "0.7.0",
     date: "2026-12-15",
     notable: true,

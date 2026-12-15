@@ -29,7 +29,7 @@ export interface Sport {
 }
 
 /**
- * Foto del deporte (Unsplash License, créditos en public/activities/CREDITS.md).
+ * Foto del deporte (licencia libre; autor y licencia en public/activities/CREDITS.md).
  * Si el archivo no existe, SportPhoto cae al ícono.
  */
 export function sportPhoto(key: string): string {
