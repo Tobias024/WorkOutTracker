@@ -912,6 +912,8 @@ const READY_MAX = LAG_WEIGHT + RECOVERY_WEIGHT;
 
 /** Ventana de "rotación": rutinas hechas en estos días compiten por la sugerencia. */
 export const SUGGEST_WINDOW_DAYS = 14;
+/** Una rutina nunca hecha compite si se creó hace menos que esto (si no, es una plantilla abandonada). */
+const NEW_ROUTINE_DAYS = 28;
 
 export interface RoutineSuggestion {
   routineId: string;
@@ -927,14 +929,17 @@ export interface RoutineSuggestion {
  * - hace cuánto no se hace, dentro de la rotación de las últimas 2 semanas
  *   (la recién hecha vale 0, la de hace 14 días vale 1).
  *
- * Compiten sólo las hechas en la ventana: una rutina abandonada hace meses
- * ganaría siempre por recencia. Si ninguna entra, se cae al score de músculos
- * entre todas las que alguna vez se hicieron.
+ * Compiten las hechas en la ventana y las NUEVAS (nunca hechas, creadas hace
+ * menos de NEW_ROUTINE_DAYS), que valen recencia 1: si no, al armar varias
+ * rutinas y hacer una, la única candidata era la recién hecha. Una rutina
+ * vieja nunca usada o abandonada hace meses no compite: ganaría siempre por
+ * recencia. Si no hay ninguna de esas, se cae al score de músculos entre todas
+ * las que alguna vez se hicieron.
  *
  * `sessions` alcanza con las de los últimos SUGGEST_WINDOW_DAYS (ver readinessAll).
  */
 export function suggestRoutine(
-  routines: { id: string; exercise_ids: string[] }[],
+  routines: { id: string; exercise_ids: string[]; created_at: string }[],
   lastByRoutine: Map<string, number>,
   sessions: HistorySession[],
   exMap: Map<string, Exercise>,
@@ -946,13 +951,20 @@ export function suggestRoutine(
   );
   const scoreOf = (mu: string) => (ready.get(mu) ?? READY_MAX) / READY_MAX;
 
-  const candidates = routines.filter(
-    (r) => r.exercise_ids.length > 0 && lastByRoutine.has(r.id),
+  const withExercises = routines.filter((r) => r.exercise_ids.length > 0);
+  const candidates = withExercises.filter((r) => lastByRoutine.has(r.id));
+  const fresh = withExercises.filter(
+    (r) =>
+      !lastByRoutine.has(r.id) &&
+      now - new Date(r.created_at).getTime() <= NEW_ROUTINE_DAYS * DAY,
   );
-  const inWindow = candidates.filter(
-    (r) => now - lastByRoutine.get(r.id)! <= SUGGEST_WINDOW_DAYS * DAY,
-  );
-  const pool = inWindow.length > 0 ? inWindow : candidates;
+  const rotation = [
+    ...candidates.filter(
+      (r) => now - lastByRoutine.get(r.id)! <= SUGGEST_WINDOW_DAYS * DAY,
+    ),
+    ...fresh,
+  ];
+  const pool = rotation.length > 0 ? rotation : candidates;
 
   let best: { r: (typeof routines)[number]; total: number; muscles: Map<string, number> } | null =
     null;
@@ -971,9 +983,14 @@ export function suggestRoutine(
       sum += w * scoreOf(mu);
     }
     const readiness = weight > 0 ? sum / weight : 0;
-    const days = (now - lastByRoutine.get(r.id)!) / DAY;
+    const last = lastByRoutine.get(r.id);
+    // Nunca hecha = la que más tiempo lleva sin hacerse.
     const recency =
-      inWindow.length > 0 ? Math.min(1, days / SUGGEST_WINDOW_DAYS) : 0;
+      rotation.length === 0
+        ? 0
+        : last == null
+          ? 1
+          : Math.min(1, (now - last) / DAY / SUGGEST_WINDOW_DAYS);
     const total = 0.5 * readiness + 0.5 * recency;
     if (!best || total > best.total) best = { r, total, muscles };
   }

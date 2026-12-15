@@ -399,8 +399,10 @@ export default function RoutinesPage() {
               {lastRoutine.routine.name}
             </p>
             <p className="text-xs text-muted">
-              {lastRoutine.when && `Última vez: ${formatDate(lastRoutine.when)}`}
-              {lastRoutine.when && lastRoutine.readyMuscles.length > 0 && " · "}
+              {lastRoutine.when
+                ? `Última vez: ${formatDate(lastRoutine.when)}`
+                : "Todavía no la hiciste"}
+              {lastRoutine.readyMuscles.length > 0 && " · "}
               {lastRoutine.readyMuscles.length > 0 &&
                 `${lastRoutine.readyMuscles.join(" y ")} ${lastRoutine.readyMuscles.length > 1 ? "listos" : "listo"}`}
             </p>

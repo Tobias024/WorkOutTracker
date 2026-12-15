@@ -20,6 +20,13 @@ export interface Release {
 /** Más nueva primero. `CHANGELOG[0].version` es la versión actual. */
 export const CHANGELOG: Release[] = [
   {
+    version: "0.6.2",
+    date: "2026-12-15",
+    items: [
+      "“Seguir entrenando” ahora también te sugiere las rutinas nuevas que todavía no hiciste, en vez de repetirte la única que ya hiciste.",
+    ],
+  },
+  {
     version: "0.6.1",
     date: "2026-12-07",
     items: [
