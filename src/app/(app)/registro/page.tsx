@@ -39,7 +39,10 @@ import {
   SectionCard,
   Tabs,
 } from "@/components/ui";
-import { toast } from "@/lib/toast";
+import { toast, undoable } from "@/lib/toast";
+import { useActivities, useDeleteActivity } from "@/hooks/useActivities";
+import { sportOf } from "@/lib/sports";
+import type { SessionDateLike } from "@/lib/metrics";
 import type { ChartPoint } from "@/components/VolumeChart";
 import type { MusclePoint } from "@/components/MuscleDonut";
 import { MuscleSetsBar, type MuscleSetRow } from "@/components/MuscleSetsBar";
@@ -94,7 +97,12 @@ import { GoalMetrics, SparklineGridCard, RetentionCard } from "@/components/Goal
 import { BodyProgress } from "@/components/BodyProgress";
 import { e1rmSeriesByExercise, strengthRetentionIndex } from "@/lib/metrics-goal";
 import { clsx } from "@/lib/clsx";
-import type { Achievement, Exercise, TrainingProfile } from "@/lib/types";
+import type {
+  Achievement,
+  Activity,
+  Exercise,
+  TrainingProfile,
+} from "@/lib/types";
 
 // Semana lunes→domingo (igual que weekStart, la racha y el heatmap). `weekday`
 // conserva la convención de getDay() (0=domingo) porque es lo que se guarda en
@@ -294,6 +302,29 @@ function RegistroContent() {
   const { data: exerciseNotes } = useAllExerciseNotes();
   const { data: sleepLogs } = useSleep();
   const { data: measurements } = useMeasurements();
+  const { data: activities } = useActivities();
+  const deleteActivity = useDeleteActivity();
+  // Actividades escondidas mientras corre el "Deshacer" de borrarlas.
+  const [hiddenActivities, setHiddenActivities] = useState<Set<string>>(
+    () => new Set(),
+  );
+  const visibleActivities = useMemo(
+    () => (activities ?? []).filter((a) => !hiddenActivities.has(a.id)),
+    [activities, hiddenActivities],
+  );
+  // Un día con actividad (deporte) es un día entrenado (decisión de producto,
+  // 0057): entra en racha, cumplimiento y días por semana. Volumen, series y
+  // músculos siguen saliendo sólo de las sesiones de gym (`data`).
+  const trainedDays = useMemo<SessionDateLike[]>(
+    () => [
+      ...(data ?? []),
+      ...visibleActivities.map((a) => ({
+        created_at: a.started_at,
+        started_at: a.started_at,
+      })),
+    ],
+    [data, visibleActivities],
+  );
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const router = useRouter();
@@ -537,17 +568,31 @@ function RegistroContent() {
             if (isHardSet(set, trainingProfile)) n++;
       return n;
     });
-    const workoutStats = weeklyMetricStats(sessions, (ws) =>
+    const workoutStats = weeklyMetricStats(trainedDays, (ws) =>
       new Set(ws.map((s) => dateKey(sessionDate(s)))).size,
     );
-    return { volStats, hardStats, workoutStats };
+    // Minutos de actividades por semana: su estadística propia (no suman a
+    // volumen ni series). null si nunca registró una.
+    const activeMinutes =
+      visibleActivities.length === 0
+        ? null
+        : weeklyMetricStats(
+            visibleActivities.map((a) => ({
+              created_at: a.started_at,
+              started_at: a.started_at,
+              minutes: a.duration_seconds / 60,
+            })),
+            (ws) => Math.round(ws.reduce((t, x) => t + x.minutes, 0)),
+          );
+    return { volStats, hardStats, workoutStats, activeMinutes };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, todayKey, trainingProfile]);
+  }, [data, trainedDays, visibleActivities, todayKey, trainingProfile]);
 
   // Racha semanal + calendario de cumplimiento (dependen del plan, resuelto
   // por semana: excepción puntual si existe, si no la plantilla global).
   const planStats = useMemo(() => {
-    const sessions = data ?? [];
+    // Días entrenados: sesiones + actividades.
+    const sessions = trainedDays;
     const now = new Date();
     const planSince = plannedSince ? new Date(plannedSince) : null;
     const streakWeeks = weeklyStreak(sessions, resolvePlanned, planSince);
@@ -595,7 +640,7 @@ function RegistroContent() {
     }
     return { streakWeeks, compliance, days, leadingBlanks };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, resolvePlanned, plannedSince, todayKey]);
+  }, [trainedDays, resolvePlanned, plannedSince, todayKey]);
 
   const [planExpanded, setPlanExpanded] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
@@ -627,13 +672,27 @@ function RegistroContent() {
 
   // Historial agrupado por mes (orden desc de `data`), acotado a los últimos
   // HISTORY_PREVIEW salvo que se expanda con "Ver todos".
+  // Entrenos de gym y actividades juntos, más nuevo primero.
+  const historyItems = useMemo<HistoryItem[]>(
+    () =>
+      [
+        ...(data ?? []).map(
+          (s): HistoryItem => ({ kind: "session", at: sessionDate(s), s }),
+        ),
+        ...visibleActivities.map(
+          (a): HistoryItem => ({ kind: "activity", at: a.started_at, a }),
+        ),
+      ].sort((x, y) => new Date(y.at).getTime() - new Date(x.at).getTime()),
+    [data, visibleActivities],
+  );
+
   const historyGroups = useMemo(() => {
     const shown = showAllHistory
-      ? data ?? []
-      : (data ?? []).slice(0, HISTORY_PREVIEW);
-    const groups: { key: string; label: string; items: HistorySession[] }[] = [];
+      ? historyItems
+      : historyItems.slice(0, HISTORY_PREVIEW);
+    const groups: { key: string; label: string; items: HistoryItem[] }[] = [];
     for (const s of shown) {
-      const d = new Date(sessionDate(s));
+      const d = new Date(s.at);
       const key = `${d.getFullYear()}-${d.getMonth()}`;
       let g = groups.find((x) => x.key === key);
       if (!g) {
@@ -650,7 +709,46 @@ function RegistroContent() {
       g.items.push(s);
     }
     return groups;
-  }, [data, showAllHistory]);
+  }, [historyItems, showAllHistory]);
+
+  /** Esconde la actividad y deja unos segundos para deshacer antes de borrarla. */
+  function removeActivity(a: Activity) {
+    const unhide = () =>
+      setHiddenActivities((h) => {
+        const next = new Set(h);
+        next.delete(a.id);
+        return next;
+      });
+    setHiddenActivities((h) => new Set(h).add(a.id));
+    undoable({
+      message: `${sportOf(a.sport).label} eliminado`,
+      commit: () => {
+        const done = deleteActivity.mutateAsync(a.id);
+        // Si falla, la query la sigue trayendo: se la vuelve a mostrar.
+        done.catch(unhide);
+        return done;
+      },
+      undo: unhide,
+    });
+  }
+
+  const renderHistoryItem = (item: HistoryItem) =>
+    item.kind === "session" ? (
+      <SessionRow
+        key={item.s.id}
+        s={item.s}
+        onDelete={() => {
+          setDeleteError(null);
+          setPendingDelete(item.s.id);
+        }}
+      />
+    ) : (
+      <ActivityRow
+        key={item.a.id}
+        a={item.a}
+        onDelete={() => removeActivity(item.a)}
+      />
+    );
 
   const [pendingToggle, setPendingToggle] = useState<{
     wkMs: number;
@@ -1093,7 +1191,7 @@ function RegistroContent() {
       <RetentionCard r={metrics.retention} />
     ) : null;
 
-  const lastThree = (data ?? []).slice(0, 3);
+  const lastThree = historyItems.slice(0, 3);
   const weeklyAvg =
     weekMetrics.workoutStats.completedCount > 0
       ? `${fmtNum(weekMetrics.workoutStats.avgCompleted, 1)}/sem`
@@ -1140,11 +1238,25 @@ function RegistroContent() {
           retrying={isFetching}
         />
       ) : !data?.length ? (
-        <EmptyState
-          icon={<LineChart className="size-8" />}
-          title="Sin entrenamientos todavía"
-          description="Cuando completes una rutina vas a ver tus métricas acá."
-        />
+        <>
+          <EmptyState
+            icon={<LineChart className="size-8" />}
+            title="Sin entrenamientos todavía"
+            description={
+              visibleActivities.length > 0
+                ? "Las métricas de gym aparecen cuando completes una rutina. Tus actividades ya están acá abajo."
+                : "Cuando completes una rutina vas a ver tus métricas acá."
+            }
+          />
+          {visibleActivities.length > 0 && (
+            <div className="card rounded-xl p-4">
+              <p className="text-sm font-semibold mb-3">Actividades</p>
+              <ul className="flex flex-col gap-1.5">
+                {historyItems.map(renderHistoryItem)}
+              </ul>
+            </div>
+          )}
+        </>
       ) : (
         <>
           {/* División: métricas de entrenamiento vs. avances corporales. Va
@@ -1246,10 +1358,28 @@ function RegistroContent() {
                     : undefined
                 }
                 info={
-                  "Días distintos entrenados en la semana en curso. La constancia es el driver base: sin adherencia no hay volumen.\n\n" +
+                  "Días distintos entrenados en la semana en curso, contando los días con actividad (deportes). La constancia es el driver base: sin adherencia no hay volumen.\n\n" +
                   "El % compara lunes→hoy con el mismo tramo de la semana pasada."
                 }
               />
+              {weekMetrics.activeMinutes && (
+                <Stat
+                  label="Minutos activos"
+                  value={weekMetrics.activeMinutes.current}
+                  unit="min"
+                  sub="en actividades"
+                  delta={weekMetrics.activeMinutes.currentVsLastPct}
+                  deltaSuffix="vs sem. pasada"
+                  secondary={
+                    weekMetrics.activeMinutes.lastCompleted != null
+                      ? `sem. anterior: ${fmtNum(weekMetrics.activeMinutes.lastCompleted)} min`
+                      : undefined
+                  }
+                  info={
+                    "Minutos de actividades (kayak, fútbol, escalada…) en la semana en curso. Cuentan como día entrenado, pero no suman a volumen, series ni músculos: no tienen series que medir."
+                  }
+                />
+              )}
               <Stat
                 label="Series efectivas"
                 value={weekMetrics.hardStats.current}
@@ -1289,16 +1419,7 @@ function RegistroContent() {
           <div className="card rounded-xl p-4">
             <p className="text-sm font-semibold mb-3">Últimos entrenos</p>
             <ul className="flex flex-col gap-1.5">
-              {lastThree.map((s) => (
-                <SessionRow
-                  key={s.id}
-                  s={s}
-                  onDelete={() => {
-                    setDeleteError(null);
-                    setPendingDelete(s.id);
-                  }}
-                />
-              ))}
+              {lastThree.map(renderHistoryItem)}
             </ul>
             <Button
               variant="ghost"
@@ -1477,6 +1598,8 @@ function RegistroContent() {
               <p className="text-sm font-semibold">Historial</p>
               <span className="flex items-center gap-2 text-xs text-muted">
                 {fmtNum(data.length)} entrenos
+                {visibleActivities.length > 0 &&
+                  ` · ${fmtNum(visibleActivities.length)} ${visibleActivities.length === 1 ? "actividad" : "actividades"}`}
                 <ChevronDown
                   className={clsx(
                     "size-4 transition-transform",
@@ -1493,26 +1616,17 @@ function RegistroContent() {
                       {g.label} · {g.items.length}
                     </p>
                     <ul className="flex flex-col gap-1.5">
-                      {g.items.map((s) => (
-                        <SessionRow
-                          key={s.id}
-                          s={s}
-                          onDelete={() => {
-                            setDeleteError(null);
-                            setPendingDelete(s.id);
-                          }}
-                        />
-                      ))}
+                      {g.items.map(renderHistoryItem)}
                     </ul>
                   </div>
                 ))}
-                {!showAllHistory && data.length > HISTORY_PREVIEW && (
+                {!showAllHistory && historyItems.length > HISTORY_PREVIEW && (
                   <Button
                     variant="ghost"
                     className="w-full mt-3"
                     onClick={() => setShowAllHistory(true)}
                   >
-                    Ver todos ({fmtNum(data.length)})
+                    Ver todos ({fmtNum(historyItems.length)})
                   </Button>
                 )}
               </>
@@ -1592,6 +1706,44 @@ function RegistroContent() {
         onCancel={() => setPendingToggle(null)}
       />
     </div>
+  );
+}
+
+type HistoryItem =
+  | { kind: "session"; at: string; s: HistorySession }
+  | { kind: "activity"; at: string; a: Activity };
+
+/** Fila de una actividad en el historial: ícono del deporte en vez de imagen. */
+function ActivityRow({ a, onDelete }: { a: Activity; onDelete: () => void }) {
+  const sport = sportOf(a.sport);
+  const date = formatDate(a.started_at);
+  const parts = [
+    date,
+    `${fmtNum(Math.round(a.duration_seconds / 60))} min`,
+    a.distance_m != null ? `${fmtNum(a.distance_m / 1000, 1)} km` : null,
+    a.rpe != null ? `esfuerzo ${a.rpe}/10` : null,
+  ].filter(Boolean);
+  return (
+    <li>
+      <div className="card flex items-center pr-1">
+        <div className="flex min-w-0 flex-1 items-center gap-3 pl-3 py-2.5 min-h-11">
+          <span className="grid size-8 shrink-0 place-items-center rounded-md bg-primary/10 text-primary">
+            <sport.Icon className="size-4" aria-hidden />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="font-medium text-sm truncate">{sport.label}</p>
+            <p className="text-xs text-muted">{parts.join(" · ")}</p>
+          </div>
+        </div>
+        <IconButton
+          label={`Eliminar ${sport.label} del ${date}`}
+          tone="danger"
+          onClick={onDelete}
+        >
+          <Trash2 className="size-4" />
+        </IconButton>
+      </div>
+    </li>
   );
 }
 

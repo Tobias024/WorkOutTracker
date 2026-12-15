@@ -173,6 +173,21 @@ export type WorkoutSet = {
   planned_distance_m: number | null;
 };
 
+/** Deporte fuera del gym (0057). No suma a volumen, 1RM ni músculos. */
+export type Activity = {
+  id: string;
+  user_id: string;
+  /** Clave de SPORTS (src/lib/sports.ts). */
+  sport: string;
+  started_at: string;
+  duration_seconds: number;
+  distance_m: number | null;
+  /** Esfuerzo percibido 1-10 (no es el RIR de las series). */
+  rpe: number | null;
+  notes: string | null;
+  created_at: string;
+};
+
 export type SleepLog = {
   user_id: string;
   slept_on: string;
@@ -397,6 +412,7 @@ export type Database = {
       exercise_substitutions: Table<ExerciseSubstitution>;
       user_exercise_notes: Table<UserExerciseNote>;
       sleep_logs: Table<SleepLog>;
+      activities: Table<Activity>;
       body_weight_logs: Table<BodyWeightLog>;
       body_measurements: Table<BodyMeasurement>;
       friendships: Table<Friendship>;
@@ -559,6 +575,11 @@ export type Database = {
       my_friends: {
         Args: Record<string, never>;
         Returns: FriendSummary[];
+      };
+      /** Recalcula los hitos de racha (sesiones + actividades) del usuario (0057). */
+      refresh_streak_milestones: {
+        Args: Record<string, never>;
+        Returns: undefined;
       };
       /** Último uso (started_at ?? created_at) por ejercicio, sesiones propias incl. activas (0046). */
       exercise_last_used: {

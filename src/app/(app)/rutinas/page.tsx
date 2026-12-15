@@ -17,8 +17,10 @@ import {
   Upload,
   FileDown,
   MoreHorizontal,
+  Mountain,
   Play,
 } from "lucide-react";
+import { ActivitySheet } from "@/components/ActivitySheet";
 import {
   PageHeader,
   Button,
@@ -145,6 +147,8 @@ export default function RoutinesPage() {
   const [importName, setImportName] = useState("");
   const [importError, setImportError] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  // Hoja de "Registrar actividad": guarda el "ahora" inicial; null = cerrada.
+  const [activityWhen, setActivityWhen] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [createError, setCreateError] = useState<string | null>(null);
@@ -438,7 +442,30 @@ export default function RoutinesPage() {
           <Link href="/ejercicios" className={buttonClasses({ variant: "secondary" })}>
             <Library className="size-4" /> Catálogo
           </Link>
+          <Button
+            variant="secondary"
+            className="col-span-2"
+            onClick={() => {
+              // "Ahora" en hora local para el datetime-local (en el handler,
+              // no en el render).
+              const d = new Date();
+              setActivityWhen(
+                new Date(d.getTime() - d.getTimezoneOffset() * 60_000)
+                  .toISOString()
+                  .slice(0, 16),
+              );
+            }}
+          >
+            <Mountain className="size-4" /> Registrar actividad
+          </Button>
         </div>
+      )}
+
+      {activityWhen && (
+        <ActivitySheet
+          initialWhen={activityWhen}
+          onClose={() => setActivityWhen(null)}
+        />
       )}
 
       {selecting && (

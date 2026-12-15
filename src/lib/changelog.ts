@@ -20,6 +20,16 @@ export interface Release {
 /** Más nueva primero. `CHANGELOG[0].version` es la versión actual. */
 export const CHANGELOG: Release[] = [
   {
+    version: "0.7.0",
+    date: "2026-12-15",
+    notable: true,
+    items: [
+      "Nuevo: registrá actividades fuera del gym — kayak, remo, ciclismo, natación, trekking, fútbol, básquet, pádel/tenis, escalada y boxeo. Desde Rutinas, “Registrar actividad”: deporte, minutos, distancia si aplica y cuánto esfuerzo te costó.",
+      "Un día con actividad cuenta como día entrenado: suma a tu racha, a “Días esta semana” y a la frecuencia del ranking. No suma a volumen, series ni músculos.",
+      "En Registro aparecen junto a tus entrenos, con su propio contador de minutos activos por semana.",
+    ],
+  },
+  {
     version: "0.6.4",
     date: "2026-12-15",
     items: [
