@@ -20,6 +20,13 @@ export interface Release {
 /** Más nueva primero. `CHANGELOG[0].version` es la versión actual. */
 export const CHANGELOG: Release[] = [
   {
+    version: "0.6.4",
+    date: "2026-12-15",
+    items: [
+      "Las imágenes del catálogo de ejercicios cargan desde la app misma: con datos móviles o muchas a la vez a veces quedaban en blanco. Además quedan guardadas en el teléfono, así que la segunda vez aparecen al instante.",
+    ],
+  },
+  {
     version: "0.6.3",
     date: "2026-12-15",
     items: [

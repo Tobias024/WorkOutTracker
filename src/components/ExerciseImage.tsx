@@ -5,9 +5,17 @@ import { Dumbbell } from "lucide-react";
 import { useState } from "react";
 import { clsx } from "@/lib/clsx";
 
+const RAW_PREFIX =
+  "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/";
+
+/** Las del catálogo pasan por `/ex-img` (ver app/ex-img/[...path]/route.ts). */
+function proxied(src: string): string {
+  return src.startsWith(RAW_PREFIX) ? `/ex-img/${src.slice(RAW_PREFIX.length)}` : src;
+}
+
 /**
  * Imagen de ejercicio con fallback. Se usa <img> nativo porque las imágenes
- * vienen de raw.githubusercontent.com (no se optimizan con next/image).
+ * vienen del dataset free-exercise-db (no se optimizan con next/image).
  */
 export function ExerciseImage({
   src,
@@ -34,14 +42,16 @@ export function ExerciseImage({
   }
 
   return (
+    // Fondo de placeholder, no blanco: la foto (JPEG opaco) lo tapa al cargar,
+    // y mientras tanto un recuadro blanco parecía una imagen rota.
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={src}
+      src={proxied(src)}
       alt={alt}
       loading="lazy"
       decoding="async"
       onError={() => setError(true)}
-      className={clsx("object-cover bg-white", className)}
+      className={clsx("object-cover bg-surface-2", className)}
     />
   );
 }
