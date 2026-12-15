@@ -42,6 +42,7 @@ import {
 import { toast, undoable } from "@/lib/toast";
 import { useActivities, useDeleteActivity } from "@/hooks/useActivities";
 import { sportOf } from "@/lib/sports";
+import { SportPhoto } from "@/components/SportPhoto";
 import type { SessionDateLike } from "@/lib/metrics";
 import type { ChartPoint } from "@/components/VolumeChart";
 import type { MusclePoint } from "@/components/MuscleDonut";
@@ -1727,9 +1728,11 @@ function ActivityRow({ a, onDelete }: { a: Activity; onDelete: () => void }) {
     <li>
       <div className="card flex items-center pr-1">
         <div className="flex min-w-0 flex-1 items-center gap-3 pl-3 py-2.5 min-h-11">
-          <span className="grid size-8 shrink-0 place-items-center rounded-md bg-primary/10 text-primary">
-            <sport.Icon className="size-4" aria-hidden />
-          </span>
+          <SportPhoto
+            sport={a.sport}
+            className="size-10 shrink-0 rounded-md"
+            iconClassName="size-4"
+          />
           <div className="min-w-0 flex-1">
             <p className="font-medium text-sm truncate">{sport.label}</p>
             <p className="text-xs text-muted">{parts.join(" · ")}</p>

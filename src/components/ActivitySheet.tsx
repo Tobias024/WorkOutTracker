@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Button, Field, Input, Modal } from "@/components/ui";
 import { useCreateActivity } from "@/hooks/useActivities";
 import { SPORTS } from "@/lib/sports";
+import { SportPhoto } from "@/components/SportPhoto";
 import { clsx } from "@/lib/clsx";
 import { toast } from "@/lib/toast";
 
@@ -99,19 +100,17 @@ export function ActivitySheet({
                 type="button"
                 role="radio"
                 aria-checked={active}
+                aria-label={s.label}
                 onClick={() => setSport(s.key)}
                 className={clsx(
-                  "flex min-h-12 items-center gap-2.5 rounded-md px-3 text-left text-sm font-medium ring-1 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                  "flex flex-col overflow-hidden rounded-md text-left text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                   active
-                    ? "bg-primary/15 text-fg ring-primary"
-                    : "bg-surface-2 text-fg ring-border hover:ring-primary/50",
+                    ? "bg-primary/15 text-fg ring-2 ring-primary"
+                    : "bg-surface-2 text-fg ring-1 ring-border hover:ring-primary/50",
                 )}
               >
-                <s.Icon
-                  className={clsx("size-5 shrink-0", active ? "text-primary" : "text-muted")}
-                  aria-hidden
-                />
-                <span className="leading-tight">{s.label}</span>
+                <SportPhoto sport={s.key} className="h-16 w-full" />
+                <span className="px-2.5 py-1.5 leading-tight">{s.label}</span>
               </button>
             );
           })}

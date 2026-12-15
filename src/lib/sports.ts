@@ -22,8 +22,17 @@ import {
 export interface Sport {
   key: string;
   label: string;
+  /** Respaldo si la foto no carga (y para deportes sin foto). */
   Icon: LucideIcon;
   distance: boolean;
+}
+
+/**
+ * Foto del deporte (Unsplash License, créditos en public/activities/CREDITS.md).
+ * Si el archivo no existe, SportPhoto cae al ícono.
+ */
+export function sportPhoto(key: string): string {
+  return `/activities/${key}.jpg`;
 }
 
 export const SPORTS: Sport[] = [
