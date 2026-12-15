@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
   Bike,
+  Footprints,
   HandFist,
   Kayak,
   Mountain,
@@ -35,17 +36,19 @@ export function sportPhoto(key: string): string {
   return `/activities/${key}.jpg`;
 }
 
+/** Ordenados por popularidad: los más comunes primero en el selector. */
 export const SPORTS: Sport[] = [
+  { key: "futbol", label: "Fútbol", Icon: Volleyball, distance: false },
+  { key: "running", label: "Running", Icon: Footprints, distance: true },
+  { key: "ciclismo", label: "Ciclismo", Icon: Bike, distance: true },
+  { key: "padel_tenis", label: "Pádel / tenis", Icon: Volleyball, distance: false },
+  { key: "natacion", label: "Natación", Icon: WavesLadder, distance: true },
+  { key: "basquet", label: "Básquet", Icon: Volleyball, distance: false },
+  { key: "trekking", label: "Trekking", Icon: Mountain, distance: true },
+  { key: "boxeo", label: "Boxeo / artes marciales", Icon: HandFist, distance: false },
+  { key: "escalada", label: "Escalada", Icon: MountainSnow, distance: false },
   { key: "kayak", label: "Kayak", Icon: Kayak, distance: true },
   { key: "remo", label: "Remo en bote", Icon: WavesHorizontal, distance: true },
-  { key: "ciclismo", label: "Ciclismo", Icon: Bike, distance: true },
-  { key: "natacion", label: "Natación", Icon: WavesLadder, distance: true },
-  { key: "trekking", label: "Trekking", Icon: Mountain, distance: true },
-  { key: "futbol", label: "Fútbol", Icon: Volleyball, distance: false },
-  { key: "basquet", label: "Básquet", Icon: Volleyball, distance: false },
-  { key: "padel_tenis", label: "Pádel / tenis", Icon: Volleyball, distance: false },
-  { key: "escalada", label: "Escalada", Icon: MountainSnow, distance: false },
-  { key: "boxeo", label: "Boxeo / artes marciales", Icon: HandFist, distance: false },
 ];
 
 const BY_KEY = new Map(SPORTS.map((s) => [s.key, s]));
