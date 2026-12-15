@@ -20,6 +20,13 @@ export interface Release {
 /** Más nueva primero. `CHANGELOG[0].version` es la versión actual. */
 export const CHANGELOG: Release[] = [
   {
+    version: "0.6.3",
+    date: "2026-12-15",
+    items: [
+      "Elegir un ejercicio es más simple: los filtros son Pecho, Espalda, Hombros, Brazos, Piernas y Core, y el buscador ya no abre el teclado solo al entrar.",
+    ],
+  },
+  {
     version: "0.6.2",
     date: "2026-12-15",
     items: [

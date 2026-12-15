@@ -10,7 +10,13 @@ import {
   useExerciseUsage,
   filterExercises,
 } from "@/hooks/useExercises";
-import { MUSCLES_ES, MUSCLE_GROUPS, muscleEs, equipmentEs } from "@/lib/i18n-exercise";
+import {
+  FAMILY_TAB_OPTIONS,
+  MUSCLE_FAMILIES,
+  familyOf,
+  muscleEs,
+  equipmentEs,
+} from "@/lib/i18n-exercise";
 import { primaryMuscle, worksMuscle } from "@/lib/muscle-contributions";
 import type { Exercise } from "@/lib/types";
 
@@ -39,9 +45,10 @@ export function ReplaceExerciseModal({
   const { data, isLoading } = useExercises();
   const { data: usage } = useExerciseUsage();
   const [query, setQuery] = useState("");
-  const [muscle, setMuscle] = useState(
-    currentMuscle && MUSCLE_GROUPS.includes(currentMuscle) ? currentMuscle : "",
-  );
+  // Filtro inicial: el grupo amplio del ejercicio (Hombros para unas laterales);
+  // dentro, el orden por tier pone primero los del mismo músculo exacto.
+  const currentFamily = familyOf(currentMuscle);
+  const [muscle, setMuscle] = useState(currentFamily ?? "");
   const [saveForFuture, setSaveForFuture] = useState(false);
 
   // Orden: primero los que tienen el músculo como PRINCIPAL (un press de banca
@@ -72,7 +79,9 @@ export function ReplaceExerciseModal({
     return { list: sorted.slice(0, LIMIT), total: sorted.length };
   }, [data, query, muscle, currentId, currentMuscle, usage]);
 
-  const filteredByCurrent = !!currentMuscle && muscle === currentMuscle;
+  const filteredByCurrent = !!currentFamily && muscle === currentFamily;
+  const familyLabel = (key: string) =>
+    MUSCLE_FAMILIES.find((f) => f.key === key)?.label ?? key;
 
   return (
     <Modal
@@ -117,10 +126,7 @@ export function ReplaceExerciseModal({
             scroll
             value={muscle}
             onChange={setMuscle}
-            options={[
-              { value: "", label: "Todos" },
-              ...MUSCLE_GROUPS.map((m) => ({ value: m, label: MUSCLES_ES[m] })),
-            ]}
+            options={FAMILY_TAB_OPTIONS}
           />
         </div>
 
@@ -133,7 +139,7 @@ export function ReplaceExerciseModal({
             <p className="text-sm text-muted">
               No encontramos ejercicios
               {query ? ` para "${query}"` : ""}
-              {muscle ? ` en ${muscleEs(muscle)}` : ""}.
+              {muscle ? ` en ${familyLabel(muscle)}` : ""}.
             </p>
             {muscle && (
               <Button variant="secondary" size="sm" onClick={() => setMuscle("")}>
@@ -145,7 +151,8 @@ export function ReplaceExerciseModal({
           <>
             {filteredByCurrent && !query && (
               <h3 className="text-xs font-semibold uppercase text-muted">
-                {muscleEs(currentMuscle)} · los que más hacés primero
+                {familyLabel(muscle)} · primero{" "}
+                {muscleEs(currentMuscle).toLowerCase()}, los que más hacés arriba
               </h3>
             )}
             <ul className="flex flex-col gap-1.5">

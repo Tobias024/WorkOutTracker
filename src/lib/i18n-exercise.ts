@@ -59,6 +59,37 @@ export const MUSCLE_GROUPS: string[] = [
   "triceps",
 ];
 
+/**
+ * Grupos amplios para FILTRAR al elegir ejercicios. Los 19 grupos-app de arriba
+ * son demasiados chips para buscar ("Deltoides lateral", "Espalda media…"):
+ * la gente piensa en espalda o piernas. El detalle fino sigue donde importa
+ * (métricas, y al corregir los músculos de un ejercicio). Cubren los 19.
+ */
+export const MUSCLE_FAMILIES: { key: string; label: string; muscles: string[] }[] = [
+  { key: "pecho", label: "Pecho", muscles: ["chest"] },
+  { key: "espalda", label: "Espalda", muscles: ["lats", "middle back", "lower back", "traps"] },
+  { key: "hombros", label: "Hombros", muscles: ["front delts", "side delts", "rear delts", "neck"] },
+  { key: "brazos", label: "Brazos", muscles: ["biceps", "triceps", "forearms"] },
+  {
+    key: "piernas",
+    label: "Piernas",
+    muscles: ["quadriceps", "hamstrings", "glutes", "calves", "adductors", "abductors"],
+  },
+  { key: "core", label: "Core", muscles: ["abdominals"] },
+];
+
+/** Grupo amplio de un grupo-app (ej. "side delts" → "hombros"), o null. */
+export function familyOf(muscle: string | null | undefined): string | null {
+  if (!muscle) return null;
+  return MUSCLE_FAMILIES.find((f) => f.muscles.includes(muscle))?.key ?? null;
+}
+
+/** Tabs de filtro por grupo amplio, con "Todos" primero. */
+export const FAMILY_TAB_OPTIONS = [
+  { value: "", label: "Todos" },
+  ...MUSCLE_FAMILIES.map((f) => ({ value: f.key, label: f.label })),
+];
+
 /** Cómo se mide una serie. Ver `MetricKind` en types.ts y la migración 0033. */
 export const METRIC_KIND_ES: Record<string, string> = {
   reps_weight: "Reps × peso",

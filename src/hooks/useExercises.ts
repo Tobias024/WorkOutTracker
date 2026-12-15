@@ -6,7 +6,8 @@ import { useMemo } from "react";
 import { nanoid } from "nanoid";
 import { createClient, getUserId } from "@/lib/supabase/client";
 import type { Exercise, MetricKind } from "@/lib/types";
-import { worksMuscle } from "@/lib/muscle-contributions";
+import { directMuscles, worksMuscle } from "@/lib/muscle-contributions";
+import { MUSCLE_FAMILIES } from "@/lib/i18n-exercise";
 
 // Catálogo sin el array `instructions` (el más pesado y sólo lo usa el modal de
 // detalle, que lo trae on-demand con useExerciseInstructions). Aliviana el fetch
@@ -200,7 +201,12 @@ function normalizeText(s: string): string {
   return s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 }
 
-/** Filtra el catálogo en memoria por texto / músculo / equipo. */
+/**
+ * Filtra el catálogo en memoria por texto / músculo / equipo. `muscle` puede
+ * ser un grupo-app ("side delts") o un grupo amplio de MUSCLE_FAMILIES
+ * ("hombros"): el amplio mira sólo los músculos PRINCIPALES, si no "Brazos"
+ * traería press de banca y remos por su tríceps/bíceps indirecto.
+ */
 export function filterExercises(
   list: Exercise[],
   query: string,
@@ -210,7 +216,18 @@ export function filterExercises(
   // Sin tildes y por palabras: "pres inclin" o "sentadilla bulgara" tienen que
   // encontrar "Press inclinado" / "Sentadilla búlgara".
   const tokens = normalizeText(query).split(/\s+/).filter(Boolean);
+  const family = muscle
+    ? MUSCLE_FAMILIES.find((f) => f.key === muscle)
+    : undefined;
   return list.filter((e) => {
+    if (family) {
+      if (tokens.length) {
+        const name = normalizeText(e.name);
+        if (!tokens.every((t) => name.includes(t))) return false;
+      }
+      if (equipment && e.equipment !== equipment) return false;
+      return directMuscles(e).some((m) => family.muscles.includes(m));
+    }
     if (tokens.length) {
       const name = normalizeText(e.name);
       if (!tokens.every((t) => name.includes(t))) return false;

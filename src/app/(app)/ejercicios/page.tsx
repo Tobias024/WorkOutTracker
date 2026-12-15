@@ -14,7 +14,12 @@ import {
 } from "@/components/ui";
 import { ExerciseImage } from "@/components/ExerciseImage";
 import { useExercises, filterExercises } from "@/hooks/useExercises";
-import { MUSCLES_ES, MUSCLE_GROUPS, equipmentEs, categoryEs } from "@/lib/i18n-exercise";
+import {
+  FAMILY_TAB_OPTIONS,
+  MUSCLE_FAMILIES,
+  equipmentEs,
+  categoryEs,
+} from "@/lib/i18n-exercise";
 import type { Exercise } from "@/lib/types";
 import { ExerciseDetailModal } from "@/components/ExerciseDetailModal";
 
@@ -59,10 +64,7 @@ export default function ExercisesPage() {
           ariaLabel="Filtrar por músculo"
           value={muscle}
           onChange={setMuscle}
-          options={[
-            { value: "", label: "Todos" },
-            ...MUSCLE_GROUPS.map((m) => ({ value: m, label: MUSCLES_ES[m] })),
-          ]}
+          options={FAMILY_TAB_OPTIONS}
         />
       </div>
 
@@ -77,7 +79,7 @@ export default function ExercisesPage() {
               title={q ? `Sin resultados para «${q}»` : "Sin resultados"}
               description={
                 muscle
-                  ? `Probá sin el filtro de ${MUSCLES_ES[muscle] ?? muscle}.`
+                  ? `Probá sin el filtro de ${MUSCLE_FAMILIES.find((f) => f.key === muscle)?.label ?? muscle}.`
                   : "Probá con otra búsqueda."
               }
               action={

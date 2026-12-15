@@ -12,7 +12,12 @@ import {
   filterExercises,
 } from "@/hooks/useExercises";
 import { toast } from "@/lib/toast";
-import { MUSCLES_ES, MUSCLE_GROUPS, muscleEs, equipmentEs } from "@/lib/i18n-exercise";
+import {
+  FAMILY_TAB_OPTIONS,
+  MUSCLE_FAMILIES,
+  muscleEs,
+  equipmentEs,
+} from "@/lib/i18n-exercise";
 import { primaryMuscle } from "@/lib/muscle-contributions";
 import type { Exercise } from "@/lib/types";
 
@@ -81,7 +86,9 @@ export function ExercisePickerModal({
     toast(`Agregado: ${ex.name}`, { id: "picker-added", duration: 1500 });
   }
 
-  const muscleLabel = muscle ? MUSCLES_ES[muscle] ?? muscle : "";
+  const muscleLabel = muscle
+    ? MUSCLE_FAMILIES.find((f) => f.key === muscle)?.label ?? muscle
+    : "";
   const q = query.trim();
 
   return (
@@ -105,8 +112,9 @@ export function ExercisePickerModal({
         <div className="sticky top-0 z-10 bg-surface -mx-4 -mt-4 px-4 pt-4 pb-2 flex flex-col gap-3 border-b border-border">
           <div className="relative">
             <Search className="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+            {/* Sin autoFocus a propósito: abrir el teclado de entrada tapaba la
+                lista, y la mayoría elige tocando un filtro o scrolleando. */}
             <Input
-              autoFocus
               placeholder="Buscar ejercicio…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -118,10 +126,7 @@ export function ExercisePickerModal({
             scroll
             value={muscle}
             onChange={setMuscle}
-            options={[
-              { value: "", label: "Todos" },
-              ...MUSCLE_GROUPS.map((m) => ({ value: m, label: MUSCLES_ES[m] })),
-            ]}
+            options={FAMILY_TAB_OPTIONS}
           />
         </div>
 
