@@ -11,6 +11,7 @@ import {
   WavesLadder,
   type LucideIcon,
 } from "lucide-react";
+import { Basketball, Racket, SoccerBall } from "@/lib/sportIcons";
 
 /**
  * Deportes de "Actividad" (tabla activities, 0057). La clave es lo que se
@@ -18,7 +19,7 @@ import {
  *
  * `distance`: se pide distancia además del tiempo. El remo en bote es el de
  * agua: el ergómetro del gym sigue siendo un ejercicio del catálogo.
- * Los de pelota comparten ícono: lucide no tiene uno por deporte.
+ * Los de pelota que lucide no trae están dibujados en sportIcons.ts.
  */
 export interface Sport {
   key: string;
@@ -29,12 +30,13 @@ export interface Sport {
 
 /** Ordenados por popularidad: los más comunes primero en el selector. */
 export const SPORTS: Sport[] = [
-  { key: "futbol", label: "Fútbol", Icon: Volleyball, distance: false },
+  { key: "futbol", label: "Fútbol", Icon: SoccerBall, distance: false },
   { key: "running", label: "Running", Icon: Footprints, distance: true },
   { key: "ciclismo", label: "Ciclismo", Icon: Bike, distance: true },
-  { key: "padel_tenis", label: "Pádel / tenis", Icon: Volleyball, distance: false },
+  { key: "padel_tenis", label: "Pádel / tenis", Icon: Racket, distance: false },
   { key: "natacion", label: "Natación", Icon: WavesLadder, distance: true },
-  { key: "basquet", label: "Básquet", Icon: Volleyball, distance: false },
+  { key: "basquet", label: "Básquet", Icon: Basketball, distance: false },
+  { key: "voley", label: "Vóley", Icon: Volleyball, distance: false },
   { key: "trekking", label: "Trekking", Icon: Mountain, distance: true },
   { key: "boxeo", label: "Boxeo / artes marciales", Icon: HandFist, distance: false },
   { key: "escalada", label: "Escalada", Icon: MountainSnow, distance: false },

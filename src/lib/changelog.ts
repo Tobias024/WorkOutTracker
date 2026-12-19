@@ -20,6 +20,13 @@ export interface Release {
 /** Más nueva primero. `CHANGELOG[0].version` es la versión actual. */
 export const CHANGELOG: Release[] = [
   {
+    version: "0.7.2",
+    date: "2026-12-19",
+    items: [
+      "Sumamos vóley a las actividades, y fútbol, básquet y pádel/tenis tienen ahora su propio ícono.",
+    ],
+  },
+  {
     version: "0.7.1",
     date: "2026-12-15",
     items: [
