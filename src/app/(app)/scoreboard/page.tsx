@@ -58,15 +58,15 @@ const BOARDS: { key: BoardKey; label: string; caption: string }[] = [
       "Series efectivas: el volumen que impulsa el progreso (no el tonelaje). Cada uno se mide contra su propio objetivo, así que el mínimo de reps y de cercanía al fallo cambia entre personas.",
   },
   {
-    key: "1rm",
-    label: "1RM",
-    caption: "1RM estimado (Epley) del ejercicio elegido.",
-  },
-  {
     key: "fuerza_rel",
     label: "Fuerza rel.",
     caption:
       "Fuerza relativa general: promedio de tu 1RM estimado por ejercicio ÷ tu peso corporal. No hace falta elegir ejercicio.",
+  },
+  {
+    key: "1rm",
+    label: "1RM",
+    caption: "1RM estimado (Epley) del ejercicio elegido.",
   },
   {
     key: "reps",

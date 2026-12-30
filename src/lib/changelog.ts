@@ -25,6 +25,7 @@ export const CHANGELOG: Release[] = [
     items: [
       "Podés archivar rutinas que ya no usás (menú ⋯ de la rutina): salen de la lista y de “Seguir entrenando”. Las ves en “Rutinas archivadas”, al pie de la lista, y las desarchivás de ahí.",
       "“Seguir entrenando” ya no deja afuera una rutina por llevar más de 2 semanas sin hacerla: ahora es justamente la que más chances tiene.",
+      "En Ranking, “Fuerza rel.” aparece antes que “1RM”.",
     ],
   },
   {
