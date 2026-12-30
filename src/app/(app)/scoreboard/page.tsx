@@ -596,7 +596,7 @@ function ScoreRow({
               className={clsx(
                 "size-5 mx-auto",
                 row.rank === 1
-                  ? "text-accent-fg"
+                  ? "text-medal-gold"
                   : row.rank === 2
                     ? "text-medal-silver"
                     : "text-medal-bronze",

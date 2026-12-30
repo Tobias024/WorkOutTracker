@@ -17,8 +17,11 @@
   --color-danger: #f87171;
   --color-warning: #e0913a;
   --color-warning-fg: #e0913a;
-  --color-medal-silver: #a8a9ad;
-  --color-medal-bronze: #c08457;
+  /* Medallas: oro, plata y bronce típicos en todos los temas (sólo cambia
+     el tono para mantener ≥3:1 sobre fondos claros). */
+  --color-medal-gold: #d4af37;
+  --color-medal-silver: #b0b4ba;
+  --color-medal-bronze: #c58450;
 
   --text-2xs: 0.6875rem;
   --text-2xs--line-height: 1rem;
@@ -54,7 +57,8 @@
   --color-danger: #9f2735; /* rojo rosado (AA) */
   --color-warning: #8c5415; /* ámbar tostado (AA) */
   --color-warning-fg: #734410;
-  --color-medal-silver: #7d7f86;
+  --color-medal-gold: #a07c10;
+  --color-medal-silver: #767a82;
   --color-medal-bronze: #9a5f2e;
 }
 
@@ -95,8 +99,9 @@
   --color-danger: #f87171;
   --color-warning: #f0a24a;
   --color-warning-fg: #f0a24a;
-  --color-medal-silver: #b4bcc6;
-  --color-medal-bronze: #c98d5e;
+  --color-medal-gold: #d4af37;
+  --color-medal-silver: #b0b4ba;
+  --color-medal-bronze: #c58450;
 }
 /* Acero daltónico: success cian claro: el azul de siempre se pegaba al primary azul. */
 :root[data-theme="acero"][data-cb="1"] {
@@ -121,8 +126,9 @@
   --color-danger: #ff7b7b;
   --color-warning: #f0a24a;
   --color-warning-fg: #f0a24a;
-  --color-medal-silver: #b8b0b6;
-  --color-medal-bronze: #d0916a;
+  --color-medal-gold: #d4af37;
+  --color-medal-silver: #b0b4ba;
+  --color-medal-bronze: #c58450;
 }
 /* Amatista daltónico: success celeste, como Clásico. */
 :root[data-theme="amatista"][data-cb="1"] {
@@ -147,7 +153,8 @@
   --color-danger: #b3261e;
   --color-warning: #8a5a00;
   --color-warning-fg: #6f4800;
-  --color-medal-silver: #6f7883;
+  --color-medal-gold: #a07c10;
+  --color-medal-silver: #767a82;
   --color-medal-bronze: #9a5f2e;
 }
 /* Marino daltónico: success azul; danger frambuesa: el rojo y el ámbar quedaban iguales en deuteranopía. */
@@ -176,7 +183,8 @@
   --color-danger: #a8233a;
   --color-warning: #8c5415;
   --color-warning-fg: #734410;
-  --color-medal-silver: #757580;
+  --color-medal-gold: #a07c10;
+  --color-medal-silver: #767a82;
   --color-medal-bronze: #9a5f2e;
 }
 /* Lavanda daltónico: success verde azulado (el azul se pegaba al violeta en protanopía); danger óxido y warning mostaza para separarlos entre sí. */
