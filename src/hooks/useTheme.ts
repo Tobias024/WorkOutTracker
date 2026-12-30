@@ -2,32 +2,27 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { isTheme, metaColorOf, type Theme } from "@/lib/themes";
 
-export type Theme = "classic" | "girly";
+export type { Theme } from "@/lib/themes";
 
 export const THEME_KEY = "wot-theme";
-
-/** Color de la barra del sistema (PWA) por tema — matchea --color-bg. */
-const META_COLOR: Record<Theme, string> = {
-  classic: "#09090b",
-  girly: "#f6ebe1",
-};
 
 /** Aplica el tema al DOM: setea/quita data-theme y actualiza theme-color. */
 export function applyTheme(theme: Theme) {
   const root = document.documentElement;
-  if (theme === "girly") root.dataset.theme = "girly";
-  else delete root.dataset.theme;
+  if (theme === "classic") delete root.dataset.theme;
+  else root.dataset.theme = theme;
 
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", META_COLOR[theme]);
+  if (meta) meta.setAttribute("content", metaColorOf(theme));
 }
 
 /** Lee el tema activo desde el DOM (lo dejó el script inline del layout). */
 function readTheme(): Theme {
-  if (typeof document !== "undefined" && document.documentElement.dataset.theme === "girly")
-    return "girly";
-  return "classic";
+  if (typeof document === "undefined") return "classic";
+  const t = document.documentElement.dataset.theme;
+  return isTheme(t) ? t : "classic";
 }
 
 const THEME_EVENT = "wot-theme-change";

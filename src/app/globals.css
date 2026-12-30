@@ -77,6 +77,117 @@
   --color-warning-fg: #7a5100;
 }
 
+/* Acero: oscuro, grafito azulado con azul acero. Contrastes AA (texto ≥4.5:1, marcas ≥3:1). */
+:root[data-theme="acero"] {
+  color-scheme: dark;
+  --color-bg: #0a0d12;
+  --color-surface: #121821;
+  --color-surface-2: #1a222d;
+  --color-border: #2a3542;
+  --color-fg: #e8eef5;
+  --color-muted: #8fa0b3;
+  --color-primary: #5aa9e6;
+  --color-primary-fg: #06121d;
+  --color-success: #4ade80;
+  --color-success-fg: #4ade80;
+  --color-accent: #9cc9ee;
+  --color-accent-fg: #9cc9ee;
+  --color-danger: #f87171;
+  --color-warning: #f0a24a;
+  --color-warning-fg: #f0a24a;
+  --color-medal-silver: #b4bcc6;
+  --color-medal-bronze: #c98d5e;
+}
+/* Acero daltónico: success cian claro: el azul de siempre se pegaba al primary azul. */
+:root[data-theme="acero"][data-cb="1"] {
+  --color-success: #67e8f9;
+  --color-success-fg: #67e8f9;
+}
+/* Amatista: oscuro, ciruela con rosa orquídea. Contrastes AA (texto ≥4.5:1, marcas ≥3:1). */
+:root[data-theme="amatista"] {
+  color-scheme: dark;
+  --color-bg: #110a12;
+  --color-surface: #1a1119;
+  --color-surface-2: #241823;
+  --color-border: #3a2838;
+  --color-fg: #f6eef4;
+  --color-muted: #b097aa;
+  --color-primary: #e58fc2;
+  --color-primary-fg: #1e0b17;
+  --color-success: #4ade80;
+  --color-success-fg: #4ade80;
+  --color-accent: #f3b6d6;
+  --color-accent-fg: #f3b6d6;
+  --color-danger: #ff7b7b;
+  --color-warning: #f0a24a;
+  --color-warning-fg: #f0a24a;
+  --color-medal-silver: #b8b0b6;
+  --color-medal-bronze: #d0916a;
+}
+/* Amatista daltónico: success celeste, como Clásico. */
+:root[data-theme="amatista"][data-cb="1"] {
+  --color-success: #38bdf8;
+  --color-success-fg: #38bdf8;
+}
+/* Marino: claro, gris frío con azul marino. Contrastes AA (texto ≥4.5:1, marcas ≥3:1). */
+:root[data-theme="marino"] {
+  color-scheme: light;
+  --color-bg: #eaeef2;
+  --color-surface: #f7f9fb;
+  --color-surface-2: #e1e7ee;
+  --color-border: #c9d3de;
+  --color-fg: #16212e;
+  --color-muted: #4f5f71;
+  --color-primary: #1f4e79;
+  --color-primary-fg: #f4f8fc;
+  --color-success: #1d6b3f;
+  --color-success-fg: #1a5e37;
+  --color-accent: #c7772d;
+  --color-accent-fg: #8f4f14;
+  --color-danger: #b3261e;
+  --color-warning: #8a5a00;
+  --color-warning-fg: #6f4800;
+  --color-medal-silver: #6f7883;
+  --color-medal-bronze: #9a5f2e;
+}
+/* Marino daltónico: success azul; danger frambuesa: el rojo y el ámbar quedaban iguales en deuteranopía. */
+:root[data-theme="marino"][data-cb="1"] {
+  --color-success: #0072b2;
+  --color-success-fg: #005f94;
+  --color-danger: #a3195b;
+  --color-warning: #9a6b00;
+  --color-warning-fg: #6b4600;
+}
+/* Lavanda: claro, lila con violeta. Contrastes AA (texto ≥4.5:1, marcas ≥3:1). */
+:root[data-theme="lavanda"] {
+  color-scheme: light;
+  --color-bg: #efeaf6;
+  --color-surface: #faf7fd;
+  --color-surface-2: #e9e1f3;
+  --color-border: #d6cae6;
+  --color-fg: #2e2240;
+  --color-muted: #655679;
+  --color-primary: #6a3fa0;
+  --color-primary-fg: #fbf8ff;
+  --color-success: #2a7048;
+  --color-success-fg: #256340;
+  --color-accent: #d989b0;
+  --color-accent-fg: #9a3d6c;
+  --color-danger: #a8233a;
+  --color-warning: #8c5415;
+  --color-warning-fg: #734410;
+  --color-medal-silver: #757580;
+  --color-medal-bronze: #9a5f2e;
+}
+/* Lavanda daltónico: success verde azulado (el azul se pegaba al violeta en protanopía); danger óxido y warning mostaza para separarlos entre sí. */
+:root[data-theme="lavanda"][data-cb="1"] {
+  --color-success: #0a6e5a;
+  --color-success-fg: #08604e;
+  --color-danger: #9e2a00;
+  --color-warning: #b07a00;
+  --color-warning-fg: #7a5100;
+}
+
 * {
   border-color: var(--color-border);
 }

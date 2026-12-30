@@ -395,7 +395,7 @@ function Scoreboard() {
           >
             {() => (
               <ul className="flex flex-col gap-2">
-                {rows.map((row) => (
+                {sortMeFirstInTies(rows, meId ?? null).map((row) => (
                   <ScoreRow
                     key={row.user_id}
                     row={row}
@@ -479,6 +479,13 @@ function Scoreboard() {
   );
 }
 
+/** "Meli", "Meli y Juan", "Meli, Juan y 2 más". */
+function joinNames(names: string[]): string {
+  if (names.length === 1) return names[0];
+  if (names.length === 2) return `${names[0]} y ${names[1]}`;
+  return `${names[0]}, ${names[1]} y ${names.length - 2} más`;
+}
+
 /** "Tu puesto": 3º de 8 · 12 series · a 2 series de Meli. */
 function MyPlace({
   rows,
@@ -506,7 +513,9 @@ function MyPlace({
     );
   }
 
-  const tied = rows.some((r) => r.user_id !== me.user_id && r.rank === me.rank);
+  const tiedWith = rows
+    .filter((r) => r.user_id !== me.user_id && r.rank === me.rank)
+    .map((r) => r.display_name ?? r.username ?? "?");
   // El siguiente a alcanzar: el de valor más bajo entre los que van adelante.
   const ahead = rows
     .filter((r) => Number(r.value) > myValue)
@@ -518,19 +527,40 @@ function MyPlace({
       <div className="flex items-center gap-2 flex-wrap">
         <span className="font-bold text-lg">
           {me.rank}º de {rows.length}
-          {tied ? " (empate)" : ""}
         </span>
         {me.move != null && <MoveChip move={me.move} />}
       </div>
+      {tiedWith.length > 0 && (
+        <p className="text-sm font-medium text-fg">
+          Empatado con {joinNames(tiedWith)}
+        </p>
+      )}
       <p className="text-sm text-muted">
         {formatMetric(metric, myValue)}
         {ahead
           ? ` · a ${formatMetric(metric, Number(ahead.value) - myValue)} de ${
               ahead.display_name ?? ahead.username
             }`
-          : " · Vas primero"}
+          : tiedWith.length === 0
+            ? " · Vas primero"
+            : ""}
       </p>
     </div>
+  );
+}
+
+/**
+ * Dentro de un empate el orden es arbitrario (el del servidor), y verse
+ * debajo de alguien con el mismo puesto se lee como ir atrás: vos primero.
+ */
+function sortMeFirstInTies(
+  rows: ScoreboardRowWithMove[],
+  meId: string | null,
+): ScoreboardRowWithMove[] {
+  return [...rows].sort(
+    (a, b) =>
+      a.rank - b.rank ||
+      Number(b.user_id === meId) - Number(a.user_id === meId),
   );
 }
 

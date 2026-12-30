@@ -2,6 +2,7 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo } from "next/font/google";
 import "./globals.css";
+import { THEMES } from "@/lib/themes";
 import { Providers } from "@/components/providers";
 
 const archivo = Archivo({
@@ -42,7 +43,11 @@ export default function RootLayout({
             para evitar el flash del tema oscuro al recargar. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{if(localStorage.getItem("wot-theme")==="girly"){document.documentElement.dataset.theme="girly";var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#f6ebe1")}}catch(e){}try{if(localStorage.getItem("wot-cb")==="1")document.documentElement.dataset.cb="1"}catch(e){}`,
+            __html: `try{var t=localStorage.getItem("wot-theme"),c=${JSON.stringify(
+              Object.fromEntries(
+                THEMES.filter((x) => x.key !== "classic").map((x) => [x.key, x.swatch.bg]),
+              ),
+            )};if(t&&c[t]){document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",c[t])}}catch(e){}try{if(localStorage.getItem("wot-cb")==="1")document.documentElement.dataset.cb="1"}catch(e){}`,
           }}
         />
       </head>

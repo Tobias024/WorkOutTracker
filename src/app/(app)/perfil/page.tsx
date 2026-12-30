@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, Sparkles, Users } from "lucide-react";
+import { Check, ChevronRight, Sparkles, Users } from "lucide-react";
 import { createClient, getUserId } from "@/lib/supabase/client";
 import {
   Button,
@@ -17,7 +17,6 @@ import {
   Modal,
   Skeleton,
   Switch,
-  Tabs,
 } from "@/components/ui";
 import { FriendsPanel } from "@/components/FriendsPanel";
 import { NotificationToggle } from "@/components/NotificationToggle";
@@ -28,7 +27,8 @@ import { useAddMeasurement } from "@/hooks/useBodyData";
 import { useFriends } from "@/hooks/useFriends";
 import { useColorblind } from "@/hooks/useColorblind";
 import { goalFromPrefs } from "@/hooks/useGoal";
-import { useTheme, type Theme } from "@/hooks/useTheme";
+import { useTheme } from "@/hooks/useTheme";
+import { THEMES, type ThemeInfo } from "@/lib/themes";
 import { ConnectedAppsSection } from "@/components/ConnectedAppsSection";
 import { clsx } from "@/lib/clsx";
 import type { Sex, TrainingProfile } from "@/lib/types";
@@ -454,22 +454,88 @@ function SourceNotice() {
 /** Preferencia de paleta (local, por dispositivo). No pasa por Supabase. */
 function ThemeSection() {
   const { theme, setTheme } = useTheme();
+  const groups = [
+    { label: "Oscuros", items: THEMES.filter((t) => t.dark) },
+    { label: "Claros", items: THEMES.filter((t) => !t.dark) },
+  ];
   return (
     <div>
       <p className="text-sm text-fg">Apariencia</p>
       <p className="text-xs text-muted mt-0.5 mb-2">
         Elegí la paleta de colores. Se guarda en este dispositivo.
       </p>
-      <Tabs<Theme>
-        ariaLabel="Apariencia"
-        value={theme}
-        onChange={setTheme}
-        options={[
-          { value: "classic", label: "Clásico" },
-          { value: "girly", label: "Floral 🌺" },
-        ]}
-      />
+      <div role="radiogroup" aria-label="Apariencia" className="flex flex-col gap-3">
+        {groups.map((g) => (
+          <div key={g.label}>
+            <p className="text-2xs uppercase tracking-wide text-muted mb-1.5">
+              {g.label}
+            </p>
+            <div className="flex gap-4">
+              {g.items.map((t) => (
+                <ThemeSwatch
+                  key={t.key}
+                  info={t}
+                  selected={theme === t.key}
+                  onSelect={() => setTheme(t.key)}
+                />
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
+  );
+}
+
+/** Círculo con la paleta del tema: mitad fondo, y principal + acento. */
+function ThemeSwatch({
+  info,
+  selected,
+  onSelect,
+}: {
+  info: ThemeInfo;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  const { bg, primary, accent } = info.swatch;
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      aria-label={info.label}
+      onClick={onSelect}
+      className="flex w-16 flex-col items-center gap-1 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-primary"
+    >
+      <span
+        className={clsx(
+          "relative grid size-12 place-items-center rounded-full transition",
+          selected
+            ? "ring-2 ring-primary ring-offset-2 ring-offset-surface"
+            : "ring-1 ring-border",
+        )}
+        style={{
+          background: `conic-gradient(${bg} 0 50%, ${primary} 50% 75%, ${accent} 75% 100%)`,
+        }}
+      >
+        {selected && (
+          <span
+            className="grid size-5 place-items-center rounded-full"
+            style={{ background: primary, color: bg }}
+          >
+            <Check className="size-3.5" strokeWidth={3} aria-hidden />
+          </span>
+        )}
+      </span>
+      <span
+        className={clsx(
+          "text-xs",
+          selected ? "font-semibold text-fg" : "text-muted",
+        )}
+      >
+        {info.label}
+      </span>
+    </button>
   );
 }
 
@@ -480,7 +546,7 @@ function ColorblindSwitch() {
       checked={colorblind}
       onChange={setColorblind}
       label="Modo daltónico"
-      description="Cambia el verde por celeste para distinguir mejor subidas y bajadas"
+      description="Ajusta los colores de estado de cada tema (subidas, bajadas, alertas) para que se distingan con daltonismo"
     />
   );
 }

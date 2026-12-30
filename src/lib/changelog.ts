@@ -20,6 +20,15 @@ export interface Release {
 /** Más nueva primero. `CHANGELOG[0].version` es la versión actual. */
 export const CHANGELOG: Release[] = [
   {
+    version: "0.7.4",
+    date: "2026-12-30",
+    notable: true,
+    items: [
+      "Cuatro temas nuevos: Acero y Amatista (oscuros), Marino y Lavanda (claros). Se eligen en Perfil → Apariencia, y todos tienen su versión para el modo daltónico.",
+      "Ranking: si empatás, “Tu puesto” te dice con quién, y en la lista aparecés primero entre los empatados.",
+    ],
+  },
+  {
     version: "0.7.3",
     date: "2026-12-30",
     items: [

@@ -2,7 +2,7 @@
 "use client";
 
 import { useColorblind } from "@/hooks/useColorblind";
-import { useTheme } from "@/hooks/useTheme";
+import { useTheme, type Theme } from "@/hooks/useTheme";
 
 /**
  * Paleta para gráficos recharts. recharts necesita strings de color literales
@@ -117,20 +117,109 @@ const girly: ChartColors = {
   tipLabel: "#7d5562",
 };
 
+/** Tooltip con los colores de superficie/borde/texto del tema. */
+function tip(background: string, border: string, color: string) {
+  return { background, border: `1px solid ${border}`, borderRadius: 8, color, fontSize: 12 };
+}
+
+/*
+ * Temas nuevos. Categóricas elegidas por búsqueda exhaustiva sobre un pool de
+ * colores: maximizan el ΔE76 mínimo entre pares (normal ≥26, daltónico ≥16
+ * simulando protan/deutan/tritan, Machado 2009) con todos ≥3:1 vs surface.
+ * Referencia: Clásico da 24.4 normal y 8.9 daltónico.
+ */
+const acero: ChartColors = {
+  axis: "#8fa0b3",
+  primary: "#5aa9e6",
+  accent: "#9cc9ee",
+  neutral: "#5d6b7a",
+  categorical: ["#5aa9e6", "#009e73", "#5eead4", "#8b5cf6", "#a3e635", "#b08fd1", "#8fa0b3"],
+  other: "#8fa0b3",
+  series: ["#5aa9e6", "#009e73", "#5eead4", "#8b5cf6"],
+  tip: tip("#1a222d", "#2a3542", "#e8eef5"),
+  tipLabel: "#8fa0b3",
+};
+const amatista: ChartColors = {
+  axis: "#b097aa",
+  primary: "#e58fc2",
+  accent: "#f3b6d6",
+  neutral: "#76606f",
+  categorical: ["#e58fc2", "#009e73", "#38bdf8", "#5eead4", "#8b5cf6", "#a3e635", "#b097aa"],
+  other: "#b097aa",
+  series: ["#e58fc2", "#009e73", "#38bdf8", "#5eead4"],
+  tip: tip("#241823", "#3a2838", "#f6eef4"),
+  tipLabel: "#b097aa",
+};
+const marino: ChartColors = {
+  axis: "#4f5f71",
+  primary: "#1f4e79",
+  accent: "#c7772d",
+  neutral: "#7a8796",
+  categorical: ["#1f4e79", "#00695c", "#4d7c0f", "#5c3a1e", "#6a3fa0", "#7a6a12", "#6f7883"],
+  other: "#6f7883",
+  series: ["#1f4e79", "#00695c", "#4d7c0f", "#5c3a1e"],
+  tip: tip("#f7f9fb", "#c9d3de", "#16212e"),
+  tipLabel: "#4f5f71",
+};
+const lavanda: ChartColors = {
+  axis: "#655679",
+  primary: "#6a3fa0",
+  accent: "#d989b0",
+  neutral: "#877c99",
+  categorical: ["#6a3fa0", "#2a7048", "#7a6a12", "#7c2d12", "#9a3d6c", "#d17a00", "#757580"],
+  other: "#757580",
+  series: ["#6a3fa0", "#2a7048", "#7a6a12", "#7c2d12"],
+  tip: tip("#faf7fd", "#d6cae6", "#2e2240"),
+  tipLabel: "#655679",
+};
+
+/** Paleta normal y la daltónica (categóricas + series) por tema. */
+const PALETTES: Record<Theme, { base: ChartColors; cb: { categorical: string[]; series: string[] } }> = {
+  classic: {
+    base: classic,
+    cb: { categorical: CLASSIC_CAT_CB, series: ["#cda548", "#56b4e9", "#cc79a7", "#d55e00"] },
+  },
+  girly: {
+    base: girly,
+    // Floral: marrón en vez del rosa #b3367a, que con el malva de la serie 1
+    // se confundía incluso con visión normal (ΔE 10.6 en deuteranopía).
+    cb: { categorical: GIRLY_CAT_CB, series: ["#86395a", "#c24f00", "#0072b2", "#5c3a1e"] },
+  },
+  acero: {
+    base: acero,
+    cb: {
+      categorical: ["#5aa9e6", "#8b5cf6", "#a3e635", "#d19a6f", "#d55e00", "#e8e8e8", "#8fa0b3"],
+      series: ["#5aa9e6", "#8b5cf6", "#a3e635", "#d19a6f"],
+    },
+  },
+  amatista: {
+    base: amatista,
+    // Gris en "Otros": el malva del tema se pegaba al rosa principal en daltonismo.
+    cb: {
+      categorical: ["#e58fc2", "#60a5fa", "#e8e8e8", "#ef4444", "#facc15", "#fb923c", "#7c7c84"],
+      series: ["#e58fc2", "#60a5fa", "#e8e8e8", "#ef4444"],
+    },
+  },
+  marino: {
+    base: marino,
+    cb: {
+      categorical: ["#1f4e79", "#0072b2", "#3a3a3a", "#5c3a1e", "#c24f00", "#c4693f", "#6f7883"],
+      series: ["#1f4e79", "#c24f00", "#0072b2", "#5c3a1e"],
+    },
+  },
+  lavanda: {
+    base: lavanda,
+    cb: {
+      categorical: ["#6a3fa0", "#3a3a3a", "#3d7fa8", "#5c3a1e", "#c24f00", "#c4693f", "#757580"],
+      series: ["#6a3fa0", "#c24f00", "#3d7fa8", "#5c3a1e"],
+    },
+  },
+};
+
 /** Devuelve la paleta de gráficos del tema activo. */
 export function useChartColors(): ChartColors {
   const { theme } = useTheme();
   const { colorblind } = useColorblind();
-  const isGirly = theme === "girly";
-  const base = isGirly ? girly : classic;
-  if (!colorblind) return base;
-  return {
-    ...base,
-    categorical: isGirly ? GIRLY_CAT_CB : CLASSIC_CAT_CB,
-    // Floral: marrón en vez del rosa #b3367a, que con el malva de la serie 1
-    // se confundía incluso con visión normal (ΔE 10.6 en deuteranopía).
-    series: isGirly
-      ? ["#86395a", "#c24f00", "#0072b2", "#5c3a1e"]
-      : ["#cda548", "#56b4e9", "#cc79a7", "#d55e00"],
-  };
+  const p = PALETTES[theme] ?? PALETTES.classic;
+  return colorblind ? { ...p.base, ...p.cb } : p.base;
 }
