@@ -20,6 +20,14 @@ export interface Release {
 /** Más nueva primero. `CHANGELOG[0].version` es la versión actual. */
 export const CHANGELOG: Release[] = [
   {
+    version: "0.7.3",
+    date: "2026-12-30",
+    items: [
+      "Podés archivar rutinas que ya no usás (menú ⋯ de la rutina): salen de la lista y de “Seguir entrenando”. Las ves en “Rutinas archivadas”, al pie de la lista, y las desarchivás de ahí.",
+      "“Seguir entrenando” ya no deja afuera una rutina por llevar más de 2 semanas sin hacerla: ahora es justamente la que más chances tiene.",
+    ],
+  },
+  {
     version: "0.7.2",
     date: "2026-12-19",
     items: [

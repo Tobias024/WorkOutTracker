@@ -910,10 +910,11 @@ function readinessAll(
 
 const READY_MAX = LAG_WEIGHT + RECOVERY_WEIGHT;
 
-/** Ventana de "rotación": rutinas hechas en estos días compiten por la sugerencia. */
+/**
+ * Días de historial que mira la sugerencia (para músculos listos) y escala de
+ * la recencia: una rutina sin hacer hace este tiempo o más vale recencia 1.
+ */
 export const SUGGEST_WINDOW_DAYS = 14;
-/** Una rutina nunca hecha compite si se creó hace menos que esto (si no, es una plantilla abandonada). */
-const NEW_ROUTINE_DAYS = 28;
 
 export interface RoutineSuggestion {
   routineId: string;
@@ -926,20 +927,18 @@ export interface RoutineSuggestion {
  * - qué tan listos están los músculos que trabaja (promedio ponderado del score
  *   de "listo para entrenar" por contribución, así una rutina larga no gana
  *   por tener más ejercicios);
- * - hace cuánto no se hace, dentro de la rotación de las últimas 2 semanas
- *   (la recién hecha vale 0, la de hace 14 días vale 1).
+ * - hace cuánto no se hace (la recién hecha vale 0; la de hace
+ *   SUGGEST_WINDOW_DAYS o más, o nunca hecha, vale 1).
  *
- * Compiten las hechas en la ventana y las NUEVAS (nunca hechas, creadas hace
- * menos de NEW_ROUTINE_DAYS), que valen recencia 1: si no, al armar varias
- * rutinas y hacer una, la única candidata era la recién hecha. Una rutina
- * vieja nunca usada o abandonada hace meses no compite: ganaría siempre por
- * recencia. Si no hay ninguna de esas, se cae al score de músculos entre todas
- * las que alguna vez se hicieron.
+ * Compiten TODAS las rutinas que recibe con ejercicios: el que llama ya sacó
+ * las archivadas. Antes había una ventana de 14 días para que no ganaran
+ * plantillas abandonadas, pero dejaba afuera justo la rutina de la rotación
+ * que más tiempo llevaba sin hacerse; ahora eso lo resuelve archivar.
  *
  * `sessions` alcanza con las de los últimos SUGGEST_WINDOW_DAYS (ver readinessAll).
  */
 export function suggestRoutine(
-  routines: { id: string; exercise_ids: string[]; created_at: string }[],
+  routines: { id: string; exercise_ids: string[] }[],
   lastByRoutine: Map<string, number>,
   sessions: HistorySession[],
   exMap: Map<string, Exercise>,
@@ -951,20 +950,7 @@ export function suggestRoutine(
   );
   const scoreOf = (mu: string) => (ready.get(mu) ?? READY_MAX) / READY_MAX;
 
-  const withExercises = routines.filter((r) => r.exercise_ids.length > 0);
-  const candidates = withExercises.filter((r) => lastByRoutine.has(r.id));
-  const fresh = withExercises.filter(
-    (r) =>
-      !lastByRoutine.has(r.id) &&
-      now - new Date(r.created_at).getTime() <= NEW_ROUTINE_DAYS * DAY,
-  );
-  const rotation = [
-    ...candidates.filter(
-      (r) => now - lastByRoutine.get(r.id)! <= SUGGEST_WINDOW_DAYS * DAY,
-    ),
-    ...fresh,
-  ];
-  const pool = rotation.length > 0 ? rotation : candidates;
+  const pool = routines.filter((r) => r.exercise_ids.length > 0);
 
   let best: { r: (typeof routines)[number]; total: number; muscles: Map<string, number> } | null =
     null;
@@ -986,11 +972,7 @@ export function suggestRoutine(
     const last = lastByRoutine.get(r.id);
     // Nunca hecha = la que más tiempo lleva sin hacerse.
     const recency =
-      rotation.length === 0
-        ? 0
-        : last == null
-          ? 1
-          : Math.min(1, (now - last) / DAY / SUGGEST_WINDOW_DAYS);
+      last == null ? 1 : Math.min(1, (now - last) / DAY / SUGGEST_WINDOW_DAYS);
     const total = 0.5 * readiness + 0.5 * recency;
     if (!best || total > best.total) best = { r, total, muscles };
   }

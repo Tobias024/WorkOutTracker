@@ -18,6 +18,8 @@ import {
   Repeat,
   X,
   MoreHorizontal,
+  Archive,
+  ArchiveRestore,
 } from "lucide-react";
 import {
   Button,
@@ -47,6 +49,7 @@ import { planOutOfRange, repRangeLabel } from "@/lib/goal-params";
 import {
   useRoutine,
   useUpdateRoutine,
+  useSetRoutineArchived,
   useRoutineExerciseOps,
   useDeleteRoutine,
   useShareRoutine,
@@ -75,6 +78,7 @@ export default function RoutineEditorPage() {
   const { data } = routineQuery;
   const exMap = useExerciseMap();
   const updateRoutine = useUpdateRoutine(id);
+  const setArchived = useSetRoutineArchived();
   const ops = useRoutineExerciseOps(id);
   const del = useDeleteRoutine();
   const share = useShareRoutine();
@@ -397,6 +401,26 @@ export default function RoutineEditorPage() {
             onClick={handleCopy}
           >
             Duplicar
+          </SheetMenuItem>
+          <SheetMenuItem
+            icon={
+              routine.archived_at ? (
+                <ArchiveRestore className="size-5" />
+              ) : (
+                <Archive className="size-5" />
+              )
+            }
+            onClick={() => {
+              setMenu(false);
+              const archive = !routine.archived_at;
+              setArchived.mutate(
+                { id: routine.id, archived: archive },
+                // Archivada ya no está en la lista: se vuelve a Rutinas.
+                { onSuccess: () => archive && router.push("/rutinas") },
+              );
+            }}
+          >
+            {routine.archived_at ? "Desarchivar" : "Archivar rutina"}
           </SheetMenuItem>
           <div className="my-1 border-t border-border" />
           <SheetMenuItem

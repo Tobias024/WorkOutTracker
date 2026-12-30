@@ -90,6 +90,8 @@ export type Routine = {
   share_code: string | null;
   created_at: string;
   updated_at: string;
+  /** Archivada: fuera de la lista y de "Seguir entrenando" (0058). Null = activa. */
+  archived_at?: string | null;
 };
 
 export type RoutineExercise = {

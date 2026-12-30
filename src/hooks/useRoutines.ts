@@ -184,6 +184,25 @@ export function useDeleteRoutine() {
   });
 }
 
+/** Archiva o desarchiva una rutina (sale de la lista y de "Seguir entrenando"). */
+export function useSetRoutineArchived() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, archived }: { id: string; archived: boolean }) => {
+      const supabase = createClient();
+      const { error } = await supabase
+        .from("routines")
+        .update({ archived_at: archived ? new Date().toISOString() : null })
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: (_d, { id }) => {
+      qc.invalidateQueries({ queryKey: ["routine", id] });
+      qc.invalidateQueries({ queryKey: ["routines"] });
+    },
+  });
+}
+
 export function useUpdateRoutine(id: string) {
   const qc = useQueryClient();
   return useMutation({

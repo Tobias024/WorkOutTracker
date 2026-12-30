@@ -19,6 +19,9 @@ import {
   MoreHorizontal,
   Mountain,
   Play,
+  Archive,
+  ArchiveRestore,
+  ChevronDown,
 } from "lucide-react";
 import { ActivitySheet } from "@/components/ActivitySheet";
 import {
@@ -40,6 +43,7 @@ import {
   useCreateRoutine,
   useEnsureShareCodes,
   useImportRoutine,
+  useSetRoutineArchived,
   type SetPlan,
 } from "@/hooks/useRoutines";
 import { useStartEmptyWorkout, useStartWorkout } from "@/hooks/useWorkout";
@@ -119,7 +123,18 @@ function topMuscles(
 export default function RoutinesPage() {
   const router = useRouter();
   const routinesQuery = useRoutines();
-  const data = routinesQuery.data;
+  const allRoutines = routinesQuery.data;
+  // Archivadas: fuera de la lista, de compartir y de "Seguir entrenando".
+  const data = useMemo(
+    () => allRoutines?.filter((r) => !r.archived_at),
+    [allRoutines],
+  );
+  const archived = useMemo(
+    () => (allRoutines ?? []).filter((r) => r.archived_at),
+    [allRoutines],
+  );
+  const [showArchived, setShowArchived] = useState(false);
+  const setArchived = useSetRoutineArchived();
   const create = useCreateRoutine();
   const ensureCodes = useEnsureShareCodes();
   const startEmpty = useStartEmptyWorkout();
@@ -491,9 +506,14 @@ export default function RoutinesPage() {
           />
         }
       >
-        {(routines) => (
+        {() => (
           <ul className="flex flex-col gap-2.5">
-            {routines.map((r) => {
+            {(data ?? []).length === 0 && (
+              <li className="text-sm text-muted px-1">
+                No tenés rutinas activas. Desarchivá una o creá una nueva.
+              </li>
+            )}
+            {(data ?? []).map((r) => {
               const n = r.exercise_ids.length;
               const muscles = topMuscles(r.exercise_ids, exMap);
               const summary = [
@@ -569,6 +589,53 @@ export default function RoutinesPage() {
           </ul>
         )}
       </QueryState>
+
+      {!selecting && archived.length > 0 && (
+        <section className="mt-5">
+          <button
+            type="button"
+            onClick={() => setShowArchived((v) => !v)}
+            aria-expanded={showArchived}
+            className="mx-auto flex min-h-11 items-center gap-1.5 px-3 text-sm text-muted hover:text-fg transition"
+          >
+            <Archive className="size-4" />
+            Rutinas archivadas ({archived.length})
+            <ChevronDown
+              className={clsx("size-4 transition", showArchived && "rotate-180")}
+            />
+          </button>
+          {showArchived && (
+            <ul className="mt-2 flex flex-col gap-2">
+              {archived.map((r) => (
+                <li
+                  key={r.id}
+                  className="card flex items-center gap-2 pr-2 opacity-80"
+                >
+                  <Link
+                    href={`/rutinas/${r.id}`}
+                    className="min-w-0 flex-1 p-3"
+                  >
+                    <p className="font-medium truncate">{r.name}</p>
+                    <p className="text-xs text-muted">
+                      Archivada {formatDate(r.archived_at!)}
+                    </p>
+                  </Link>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    loading={
+                      setArchived.isPending && setArchived.variables?.id === r.id
+                    }
+                    onClick={() => setArchived.mutate({ id: r.id, archived: false })}
+                  >
+                    <ArchiveRestore className="size-4" /> Desarchivar
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       {/* Barra inferior de acción en modo selección (por encima de la TabBar). */}
       {selecting && (
