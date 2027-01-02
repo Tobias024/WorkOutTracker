@@ -500,6 +500,14 @@ function RegistroContent() {
       );
       dayVol.set(k, (dayVol.get(k) ?? 0) + done);
     }
+    // Actividades (deportes): no tienen series, pero el día cuenta como
+    // entrenado (0057). Van aparte para pintar la celda y nombrarlas al tocarla.
+    const dayActs = new Map<string, string[]>();
+    for (const a of visibleActivities) {
+      const k = dateKey(a.started_at);
+      const label = `${sportOf(a.sport).label} ${fmtNum(Math.round(a.duration_seconds / 60))} min`;
+      dayActs.set(k, [...(dayActs.get(k) ?? []), label]);
+    }
     const monday = weekStart(now);
     const heatWeeks: HeatCell[][] = [];
     let heatMax = 0;
@@ -511,7 +519,7 @@ function RegistroContent() {
         const k = dateKey(day.toISOString());
         const v = dayVol.get(k) ?? 0;
         heatMax = Math.max(heatMax, v);
-        col.push({ key: k, value: v });
+        col.push({ key: k, value: v, activities: dayActs.get(k) });
       }
       heatWeeks.push(col);
     }
@@ -535,7 +543,7 @@ function RegistroContent() {
     // todayKey no se lee dentro: es solo disparador para recomputar al cambiar de día
     // (el gráfico/ventanas usan new Date()). hardSets vive en su propio memo (trainingProfile).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, exMap, todayKey]);
+  }, [data, exMap, visibleActivities, todayKey]);
 
   // Series efectivas (hard sets) por músculo como series/semana, para comparar
   // contra las marcas MEV/MAV/MRV (que son semanales). Dos ventanas: 7 días
@@ -1180,7 +1188,7 @@ function RegistroContent() {
     <SectionCard
       title="Constancia"
       subtitle="Últimas 12 semanas"
-      info="Cada celda es un día; más dorado = más series completadas ese día. Se cuentan las series, no el tonelaje, para que un día de solo cardio o de solo isométricos también figure como entrenado. Las columnas son semanas (izquierda = más antigua) y las filas los días (lunes arriba)."
+      info="Cada celda es un día; más color = más series completadas ese día. Un día con una actividad (fútbol, running…) también se pinta, aunque no tenga series. Se cuentan las series, no el tonelaje, para que un día de solo cardio o de solo isométricos también figure como entrenado. Las columnas son semanas (izquierda = más antigua) y las filas los días (lunes arriba)."
     >
       <ConsistencyHeatmap weeks={metrics.heatWeeks} max={metrics.heatMax} />
     </SectionCard>

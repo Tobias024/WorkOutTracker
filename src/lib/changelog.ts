@@ -20,6 +20,13 @@ export interface Release {
 /** Más nueva primero. `CHANGELOG[0].version` es la versión actual. */
 export const CHANGELOG: Release[] = [
   {
+    version: "0.8.1",
+    date: "2027-01-02",
+    items: [
+      "El mapa de constancia de Registro ahora pinta los días con actividades (fútbol, running…), y al tocarlos te dice cuál hiciste.",
+    ],
+  },
+  {
     version: "0.8.0",
     date: "2027-01-02",
     notable: true,

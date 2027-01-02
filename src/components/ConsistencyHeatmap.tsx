@@ -7,7 +7,25 @@ import { fmtSeries } from "@/lib/format";
 
 export interface HeatCell {
   key: string;
+  /** Series completadas ese día. */
   value: number;
+  /** Actividades del día ("Fútbol 60 min"): sin series, pero es día entrenado. */
+  activities?: string[];
+}
+
+/** Intensidad mínima de un día con actividad: se ve entrenado aunque tenga 0 series. */
+const ACTIVITY_INTENSITY = 0.5;
+
+function intensityOf(cell: HeatCell, max: number): number {
+  const sets = max > 0 && cell.value > 0 ? cell.value / max : 0;
+  return cell.activities?.length ? Math.max(sets, ACTIVITY_INTENSITY) : sets;
+}
+
+/** "12 series · Fútbol 60 min", "Fútbol 60 min" o "sin entrenar". */
+function cellDetail(cell: HeatCell): string {
+  const n = Math.round(cell.value);
+  const parts = [...(n > 0 ? [fmtSeries(n, 0)] : []), ...(cell.activities ?? [])];
+  return parts.length ? parts.join(" · ") : "sin entrenar";
 }
 
 // Solo L/X/V: con celdas de ~20px los 7 labels no entran legibles.
@@ -43,7 +61,7 @@ function cellBg(intensity: number): string {
   return `color-mix(in srgb, var(--color-primary) ${Math.round(opacity * 100)}%, var(--color-surface-2))`;
 }
 
-/** Heatmap tipo GitHub: 12 columnas (semanas) × 7 filas (días lun→dom), opacidad del dorado.
+/** Heatmap tipo GitHub: 12 columnas (semanas) × 7 filas (días lun→dom), opacidad del primario.
  *  Las celdas son botones: tocar una muestra el detalle abajo (el `title` no
  *  existe en touch). */
 export function ConsistencyHeatmap({
@@ -58,7 +76,7 @@ export function ConsistencyHeatmap({
   const [today] = useState(() => localKey(new Date()));
 
   const past = weeks.flat().filter((c) => c.key <= today);
-  const trained = past.filter((c) => c.value > 0).length;
+  const trained = past.filter((c) => c.value > 0 || c.activities?.length).length;
   const sel = selected ? weeks.flat().find((c) => c.key === selected) : null;
 
   return (
@@ -94,7 +112,7 @@ export function ConsistencyHeatmap({
                 {showMonth ? month : ""}
               </div>
               {col.map((cell) => {
-                const intensity = max > 0 && cell.value > 0 ? cell.value / max : 0;
+                const intensity = intensityOf(cell, max);
                 const style = { background: cellBg(intensity) };
                 if (cell.key > today) {
                   return (
@@ -106,12 +124,11 @@ export function ConsistencyHeatmap({
                     />
                   );
                 }
-                const n = Math.round(cell.value);
                 return (
                   <button
                     key={cell.key}
                     type="button"
-                    aria-label={`${captionDate(cell.key)}: ${n > 0 ? fmtSeries(n, 0) : "sin entrenar"}`}
+                    aria-label={`${captionDate(cell.key)}: ${cellDetail(cell)}`}
                     aria-pressed={selected === cell.key}
                     onClick={() => setSelected(selected === cell.key ? null : cell.key)}
                     className={clsx(
@@ -129,7 +146,7 @@ export function ConsistencyHeatmap({
       <div className="flex items-center justify-between gap-3 mt-2.5">
         <p className="text-xs text-muted min-w-0" aria-live="polite">
           {sel
-            ? `${captionDate(sel.key)} · ${Math.round(sel.value) > 0 ? fmtSeries(Math.round(sel.value), 0) : "sin entrenar"}`
+            ? `${captionDate(sel.key)} · ${cellDetail(sel)}`
             : "Tocá un día para ver el detalle"}
         </p>
         <div className="flex items-center gap-1 text-2xs text-muted shrink-0" aria-hidden>
