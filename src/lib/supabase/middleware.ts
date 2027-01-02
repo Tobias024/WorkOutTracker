@@ -19,6 +19,8 @@ const PUBLIC_PATHS = [
   "/auth",
   "/invite",
   "/r",
+  // Entreno compartido: se ve sin cuenta (el destinatario puede no tener la app).
+  "/w",
   "/oauth/token",
   "/oauth/register",
   "/api/well-known",

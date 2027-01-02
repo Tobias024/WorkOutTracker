@@ -20,6 +20,16 @@ export interface Release {
 /** Más nueva primero. `CHANGELOG[0].version` es la versión actual. */
 export const CHANGELOG: Release[] = [
   {
+    version: "0.8.0",
+    date: "2027-01-02",
+    notable: true,
+    items: [
+      "Nuevo: al terminar un entreno podés compartirlo. El link se abre aunque la otra persona no tenga la app, y también lo podés bajar en PDF o Excel.",
+      "Los entrenos ya terminados tienen el botón de compartir arriba a la derecha.",
+      "Se comparten tus series (reps, peso, tiempo, distancia); nunca notas ni peso corporal.",
+    ],
+  },
+  {
     version: "0.7.5",
     date: "2026-12-30",
     notable: true,

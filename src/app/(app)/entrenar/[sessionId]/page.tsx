@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
   onlineManager,
@@ -17,6 +17,7 @@ import {
   Pencil,
   Trash2,
   WifiOff,
+  Share2,
 } from "lucide-react";
 import {
   Button,
@@ -32,6 +33,13 @@ import { PrCelebrationModal } from "@/components/PrCelebrationModal";
 import { RestBanner } from "@/components/RestBanner";
 import { ElapsedClock, useElapsedSeconds } from "@/components/ElapsedClock";
 import { FinishWorkoutSheet } from "@/components/FinishWorkoutSheet";
+import { WorkoutShareModal } from "@/components/WorkoutShareModal";
+import {
+  ensureWorkoutShareCode,
+  sharedFromSession,
+  workoutShareUrl,
+  type SharedWorkout,
+} from "@/lib/workout-share";
 import {
   useWorkoutSession,
   useLastExerciseLogs,
@@ -159,6 +167,24 @@ function SessionView({
   const { session } = data;
   const ended = !!session.ended_at;
 
+  function shareSnapshot(over?: { ended_at: string; duration_seconds: number | null }): SharedWorkout {
+    return sharedFromSession(
+      { ...session, ...over },
+      // Sin los quitados con "Deshacer" pendiente (se borran al cerrar).
+      exercises,
+      exMap,
+      null,
+    );
+  }
+  async function getShareLink(): Promise<string> {
+    const code = await ensureWorkoutShareCode(
+      sessionId,
+      shareCode.current ?? (session as { share_code?: string | null }).share_code,
+    );
+    shareCode.current = code;
+    return workoutShareUrl(code);
+  }
+
   // Ejercicios quitados con "Deshacer" pendiente: se esconden del render y de
   // los conteos hasta que vence el toast y se ejecuta el borrado real.
   const [hiddenExercises, setHiddenExercises] = useState<Set<string>>(
@@ -203,6 +229,12 @@ function SessionView({
 
   const [picker, setPicker] = useState(false);
   const [prs, setPrs] = useState<SessionPr[]>([]);
+  const [pendingShare, setPendingShare] = useState<SharedWorkout | null>(null);
+  // Compartir el entreno: al terminar (celebrate, tras el PR si hubo) o desde
+  // el header de un entreno cerrado. Snapshot: al terminar, la query de la
+  // sesión todavía puede no traer ended_at/duración.
+  const [share, setShare] = useState<{ workout: SharedWorkout; celebrate: boolean } | null>(null);
+  const shareCode = useRef<string | null>(null);
   // #2 reordenar: id del ejercicio seleccionado para mover (null = sin mover).
   const [movingId, setMovingId] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -336,6 +368,7 @@ function SessionView({
       : null;
     setFinishing(true);
     setFinishError(null);
+    const snap = shareSnapshot({ ended_at: endIso, duration_seconds: duration });
     try {
       // Borrados con "Deshacer" todavía pendientes se aplican antes de cerrar.
       await flushUndoables();
@@ -380,13 +413,17 @@ function SessionView({
       if (best.length > 0) {
         setFinishOpen(false);
         setFinishing(false);
+        setPendingShare(snap);
         setPrs(best);
         return true;
       }
     } catch {
       // no bloquear el cierre de la sesión por un fallo de logros
     }
-    router.push("/registro");
+    // Como la celebración de PR: el resumen con compartir antes de Registro.
+    setFinishOpen(false);
+    setFinishing(false);
+    setShare({ workout: snap, celebrate: true });
     return true;
   }
 
@@ -594,6 +631,14 @@ function SessionView({
               />
             </p>
           </div>
+          {ended && (
+            <IconButton
+              label="Compartir entreno"
+              onClick={() => setShare({ workout: shareSnapshot(), celebrate: false })}
+            >
+              <Share2 className="size-5" />
+            </IconButton>
+          )}
           {!ended && (
             <Button
               variant="success"
@@ -854,7 +899,21 @@ function SessionView({
         bodyWeightKg={lastLoggedWeight}
         onClose={() => {
           setPrs([]);
-          router.push("/registro");
+          if (pendingShare) setShare({ workout: pendingShare, celebrate: true });
+          else router.push("/registro");
+          setPendingShare(null);
+        }}
+      />
+
+      <WorkoutShareModal
+        open={!!share}
+        workout={share?.workout ?? null}
+        celebrate={share?.celebrate}
+        getLink={getShareLink}
+        onClose={() => {
+          const wasFinish = share?.celebrate;
+          setShare(null);
+          if (wasFinish) router.push("/registro");
         }}
       />
 

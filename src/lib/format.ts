@@ -45,7 +45,7 @@ export function formatClock(totalSeconds: number): string {
 export function formatDistance(meters: number | null): string {
   if (meters == null) return "—";
   if (meters < 1000) return `${Math.round(meters)} m`;
-  return `${(meters / 1000).toFixed(2).replace(/\.?0+$/, "")} km`;
+  return `${fmtNum(meters / 1000, 2)} km`;
 }
 
 /** Ritmo min/km a partir de duración y distancia. null si falta alguno. */
